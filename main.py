@@ -1,3 +1,4 @@
+
 import hashlib
 import hmac
 import json
@@ -82,6 +83,7 @@ def init_db():
                 description TEXT NOT NULL DEFAULT '',
                 url TEXT NOT NULL DEFAULT '',
                 sort_order INTEGER NOT NULL DEFAULT 0,
+                stage INTEGER NOT NULL DEFAULT 3,
                 updated_at INTEGER NOT NULL
             )
         """)
@@ -99,18 +101,34 @@ def init_db():
                 stored_name TEXT NOT NULL,
                 content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
                 file_size INTEGER NOT NULL DEFAULT 0,
+                sort_order INTEGER NOT NULL DEFAULT 0,
                 created_at INTEGER NOT NULL,
                 FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
             )
         """)
+        # Backward-compatible migrations: existing course entries belong to stage 3,
+        # while existing file order is preserved as it appeared in the previous interface (newest first).
+        item_columns = {row[1] for row in con.execute("PRAGMA table_info(items)").fetchall()}
+        if "stage" not in item_columns:
+            con.execute("ALTER TABLE items ADD COLUMN stage INTEGER NOT NULL DEFAULT 3")
+        file_columns = {row[1] for row in con.execute("PRAGMA table_info(item_files)").fetchall()}
+        if "sort_order" not in file_columns:
+            con.execute("ALTER TABLE item_files ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+            file_rows = con.execute("SELECT id,item_id FROM item_files ORDER BY item_id,created_at DESC,id DESC").fetchall()
+            counters = {}
+            for file_row in file_rows:
+                item_key = file_row["item_id"]
+                counters[item_key] = counters.get(item_key, 0) + 10
+                con.execute("UPDATE item_files SET sort_order=? WHERE id=?", (counters[item_key], file_row["id"]))
+
         count = con.execute("SELECT COUNT(*) FROM items").fetchone()[0]
         if count == 0:
             now = int(time.time())
             con.executemany("""
                 INSERT INTO items
-                (id,title_ar,title_en,category,icon,description,url,sort_order,updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?)
-            """, [(*item, now) for item in DEFAULT_ITEMS])
+                (id,title_ar,title_en,category,icon,description,url,sort_order,stage,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?)
+            """, [(*item, 3, now) for item in DEFAULT_ITEMS])
 
 
 @app.on_event("startup")
@@ -195,12 +213,12 @@ class ItemInput(BaseModel):
     id: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$")
     title_ar: str = Field(min_length=1, max_length=100)
     title_en: str = Field(min_length=1, max_length=100)
-    category: str = Field(pattern=r"^(subject|lab|schedule)$")
+    category: str = Field(pattern=r"^(subject|lab)$")
     icon: str = Field(default="📘", max_length=12)
     description: str = Field(default="", max_length=500)
     url: str = Field(default="", max_length=2000)
     sort_order: int = Field(default=100, ge=0, le=10000)
-
+    stage: int = Field(default=3, ge=1, le=4)
 
 def item_dict(row):
     return dict(row)
@@ -221,7 +239,7 @@ def bootstrap(authorization: str | None = Header(default=None)):
     user = get_user(authorization)
     with db() as con:
         rows = con.execute(
-            "SELECT * FROM items ORDER BY category, sort_order, title_ar"
+            "SELECT * FROM items ORDER BY stage, category, sort_order, title_ar"
         ).fetchall()
     return {
         "user": {
@@ -247,11 +265,11 @@ def create_item(payload: ItemInput, authorization: str | None = Header(default=N
             raise HTTPException(409, "This item ID already exists.")
         con.execute("""
             INSERT INTO items
-            (id,title_ar,title_en,category,icon,description,url,sort_order,updated_at)
-            VALUES (?,?,?,?,?,?,?,?,?)
+            (id,title_ar,title_en,category,icon,description,url,sort_order,stage,updated_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
         """, (
             payload.id, payload.title_ar, payload.title_en, payload.category,
-            payload.icon, payload.description, payload.url, payload.sort_order, now
+            payload.icon, payload.description, payload.url, payload.sort_order, payload.stage, now
         ))
     return {"ok": True}
 
@@ -268,10 +286,10 @@ def update_item(item_id: str, payload: ItemInput,
     with db() as con:
         cur = con.execute("""
             UPDATE items SET title_ar=?,title_en=?,category=?,icon=?,
-            description=?,url=?,sort_order=?,updated_at=? WHERE id=?
+            description=?,url=?,sort_order=?,stage=?,updated_at=? WHERE id=?
         """, (
             payload.title_ar, payload.title_en, payload.category, payload.icon,
-            payload.description, payload.url, payload.sort_order, int(time.time()),
+            payload.description, payload.url, payload.sort_order, payload.stage, int(time.time()),
             item_id
         ))
         if cur.rowcount == 0:
@@ -313,6 +331,7 @@ def file_dict(row):
         "content_type": row["content_type"],
         "size": row["file_size"],
         "created_at": row["created_at"],
+        "sort_order": row["sort_order"],
         "url": f"/api/files/{row['id']}/download",
         "preview_url": f"/api/files/{row['id']}/preview",
     }
@@ -331,7 +350,7 @@ def list_item_files(item_id: str, authorization: str | None = Header(default=Non
         if not exists:
             raise HTTPException(404, "المادة غير موجودة.")
         rows = con.execute(
-            "SELECT * FROM item_files WHERE item_id=? ORDER BY created_at DESC",
+            "SELECT * FROM item_files WHERE item_id=? ORDER BY sort_order ASC, created_at ASC",
             (item_id,)
         ).fetchall()
     return {"files": [file_dict(row) for row in rows]}
@@ -342,6 +361,7 @@ async def upload_item_file(
     item_id: str,
     file: UploadFile = File(...),
     display_name: str = Form(""),
+    position: int | None = Form(default=None),
     authorization: str | None = Header(default=None),
 ):
     user = get_user(authorization)
@@ -391,15 +411,54 @@ async def upload_item_file(
     content_type = file.content_type or "application/octet-stream"
 
     with db() as con:
+        current = con.execute(
+            "SELECT id,sort_order FROM item_files WHERE item_id=? ORDER BY sort_order,created_at",
+            (item_id,)
+        ).fetchall()
+        insert_at = len(current) + 1 if position is None else max(1, min(int(position), len(current) + 1))
+        # Normalize existing rows around the requested insertion point.
+        for index, existing_file in enumerate(current, start=1):
+            new_index = index + 1 if index >= insert_at else index
+            con.execute("UPDATE item_files SET sort_order=? WHERE id=?", (new_index * 10, existing_file["id"]))
         con.execute("""
             INSERT INTO item_files
-            (id,item_id,display_name,stored_name,content_type,file_size,created_at)
-            VALUES (?,?,?,?,?,?,?)
+            (id,item_id,display_name,stored_name,content_type,file_size,sort_order,created_at)
+            VALUES (?,?,?,?,?,?,?,?)
         """, (
             file_id, item_id, clean_name, stored_name,
-            content_type, total, int(time.time())
+            content_type, total, insert_at * 10, int(time.time())
         ))
     return {"ok": True, "file": {"id": file_id, "name": clean_name}}
+
+@app.patch("/api/files/{file_id}/order")
+def reorder_item_file(
+    file_id: str,
+    payload: dict,
+    authorization: str | None = Header(default=None),
+):
+    user = get_user(authorization)
+    require_admin(user)
+    try:
+        position = int(payload.get("position", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(422, "رقم الترتيب غير صالح.")
+    if position < 1:
+        raise HTTPException(422, "يجب أن يبدأ الترتيب من الرقم 1.")
+    with db() as con:
+        selected = con.execute("SELECT id,item_id FROM item_files WHERE id=?", (file_id,)).fetchone()
+        if not selected:
+            raise HTTPException(404, "الملف غير موجود.")
+        rows = con.execute(
+            "SELECT id FROM item_files WHERE item_id=? ORDER BY sort_order,created_at",
+            (selected["item_id"],)
+        ).fetchall()
+        ids = [row["id"] for row in rows]
+        ids.remove(file_id)
+        target = min(position, len(ids) + 1) - 1
+        ids.insert(target, file_id)
+        for index, current_id in enumerate(ids, start=1):
+            con.execute("UPDATE item_files SET sort_order=? WHERE id=?", (index * 10, current_id))
+    return {"ok": True, "position": min(position, len(ids))}
 
 
 @app.patch("/api/files/{file_id}")
@@ -428,11 +487,18 @@ def delete_item_file(file_id: str, authorization: str | None = Header(default=No
     require_admin(user)
     with db() as con:
         row = con.execute(
-            "SELECT stored_name FROM item_files WHERE id=?", (file_id,)
+            "SELECT stored_name,item_id FROM item_files WHERE id=?", (file_id,)
         ).fetchone()
         if not row:
             raise HTTPException(404, "الملف غير موجود.")
+        item_id = row["item_id"]
         con.execute("DELETE FROM item_files WHERE id=?", (file_id,))
+        remaining = con.execute(
+            "SELECT id FROM item_files WHERE item_id=? ORDER BY sort_order,created_at",
+            (item_id,)
+        ).fetchall()
+        for index, current in enumerate(remaining, start=1):
+            con.execute("UPDATE item_files SET sort_order=? WHERE id=?", (index * 10, current["id"]))
     (UPLOAD_DIR / row["stored_name"]).unlink(missing_ok=True)
     return {"ok": True}
 
