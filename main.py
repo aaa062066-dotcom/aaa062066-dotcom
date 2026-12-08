@@ -60,7 +60,7 @@ INIT_DATA_MAX_AGE = int(os.getenv("INIT_DATA_MAX_AGE", "86400"))
 
 app = FastAPI(
     title="UASE Aviation Command Center",
-    version="1.1.0"
+    version="1.2.0"
 )
 
 app.mount(
@@ -105,6 +105,18 @@ DEFAULT_ITEMS = [
 
 
 # =========================================================
+# DEFAULT SECTION LABELS
+# =========================================================
+
+DEFAULT_LABELS = {
+    "subject_ar": "المواد النظرية",
+    "subject_en": "THEORETICAL SUBJECTS",
+    "lab_ar": "المختبرات",
+    "lab_en": "LABORATORIES",
+}
+
+
+# =========================================================
 # DATABASE
 # =========================================================
 
@@ -113,6 +125,7 @@ def db():
     con = sqlite3.connect(DB_PATH, timeout=30)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
+
     try:
         yield con
         con.commit()
@@ -179,7 +192,9 @@ def init_db():
         """)
 
         item_columns = {
-            row[1] for row in con.execute("PRAGMA table_info(items)").fetchall()
+            row[1] for row in con.execute(
+                "PRAGMA table_info(items)"
+            ).fetchall()
         }
 
         if "stage" not in item_columns:
@@ -189,7 +204,9 @@ def init_db():
             """)
 
         file_columns = {
-            row[1] for row in con.execute("PRAGMA table_info(item_files)").fetchall()
+            row[1] for row in con.execute(
+                "PRAGMA table_info(item_files)"
+            ).fetchall()
         }
 
         if "sort_order" not in file_columns:
@@ -205,18 +222,30 @@ def init_db():
             """).fetchall()
 
             counters = {}
+
             for file_row in file_rows:
                 item_key = file_row["item_id"]
                 counters[item_key] = counters.get(item_key, 0) + 10
+
                 con.execute(
                     "UPDATE item_files SET sort_order=? WHERE id=?",
                     (counters[item_key], file_row["id"])
                 )
 
-        count = con.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+        # إضافة أسماء الأقسام الافتراضية دون استبدال أي تعديل سابق.
+        for key, value in DEFAULT_LABELS.items():
+            con.execute("""
+                INSERT OR IGNORE INTO settings (key, value)
+                VALUES (?, ?)
+            """, (key, value))
+
+        count = con.execute(
+            "SELECT COUNT(*) FROM items"
+        ).fetchone()[0]
 
         if count == 0:
             now = int(time.time())
+
             con.executemany("""
                 INSERT INTO items
                 (id,title_ar,title_en,category,icon,description,url,
@@ -225,12 +254,19 @@ def init_db():
             """, [(*item, 3, now) for item in DEFAULT_ITEMS])
 
 
+# =========================================================
+# TARGETED DUPLICATE CLEANUP
+# =========================================================
+
 def cleanup_empty_duplicate_labs():
     """
-    تنظيف محدود جداً:
-    المرحلة الثالثة فقط، المختبرات فقط، والاسم المحدد فقط.
-    لا يحذف أي سجل يحتوي على ملفات أو جلسة رفع معلقة.
+    تنظيف محدود:
+    - المرحلة الثالثة فقط.
+    - المختبرات فقط.
+    - الاسم المحدد فقط.
+    - لا يحذف سجلاً يحتوي ملفات أو جلسة رفع معلقة.
     """
+
     target = normalize_title("مختبر الهوائيات وانتشار الموجات")
 
     with db() as con:
@@ -269,8 +305,6 @@ def cleanup_empty_duplicate_labs():
                 protected_ids.add(row["id"])
 
         if protected_ids:
-            # لا نحذف السجلات التي لديها ملفات أو جلسات معلقة.
-            # نحذف فقط السجلات الفارغة الإضافية.
             for row in matches:
                 if row["id"] in protected_ids:
                     continue
@@ -280,8 +314,8 @@ def cleanup_empty_duplicate_labs():
                     (row["id"],)
                 )
         else:
-            # جميع النسخ فارغة: الاحتفاظ بأقدم سجل وحذف البقية.
             keep_id = matches[0]["id"]
+
             for row in matches[1:]:
                 if row["id"] != keep_id:
                     con.execute(
@@ -290,7 +324,17 @@ def cleanup_empty_duplicate_labs():
                     )
 
 
-def ensure_unique_item_title(con, title_ar, category, stage, exclude_id=None):
+# =========================================================
+# ITEM DUPLICATE PROTECTION
+# =========================================================
+
+def ensure_unique_item_title(
+    con,
+    title_ar,
+    category,
+    stage,
+    exclude_id=None
+):
     normalized = normalize_title(title_ar)
 
     rows = con.execute("""
@@ -308,6 +352,34 @@ def ensure_unique_item_title(con, title_ar, category, stage, exclude_id=None):
                 409,
                 "يوجد عنصر بالاسم نفسه في هذا القسم والمرحلة. غيّر الاسم أو عدّل العنصر الموجود."
             )
+
+
+# =========================================================
+# SECTION LABEL HELPERS
+# =========================================================
+
+def get_section_labels(con):
+    labels = dict(DEFAULT_LABELS)
+
+    rows = con.execute("""
+        SELECT key, value
+        FROM settings
+        WHERE key IN (?, ?, ?, ?)
+    """, tuple(DEFAULT_LABELS.keys())).fetchall()
+
+    for row in rows:
+        labels[row["key"]] = row["value"]
+
+    return labels
+
+
+def save_section_labels(con, labels):
+    for key, value in labels.items():
+        con.execute("""
+            INSERT INTO settings (key, value)
+            VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value
+        """, (key, value))
 
 
 # =========================================================
@@ -334,7 +406,9 @@ def set_menu_button():
         result = json.loads(response.read().decode())
 
     if not result.get("ok"):
-        raise RuntimeError(result.get("description", "Telegram API error"))
+        raise RuntimeError(
+            result.get("description", "Telegram API error")
+        )
 
     print("Telegram menu button configured.")
 
@@ -354,7 +428,10 @@ def startup():
         except Exception as exc:
             print(f"Menu button setup warning: {exc}")
     else:
-        print("Menu button not configured. Set BOT_TOKEN and HTTPS WEBAPP_URL.")
+        print(
+            "Menu button not configured. "
+            "Set BOT_TOKEN and HTTPS WEBAPP_URL."
+        )
 
 
 # =========================================================
@@ -363,36 +440,60 @@ def startup():
 
 def validate_init_data(raw: str) -> dict:
     if not BOT_TOKEN:
-        raise HTTPException(503, "Server is missing BOT_TOKEN configuration.")
+        raise HTTPException(
+            503,
+            "Server is missing BOT_TOKEN configuration."
+        )
 
     if not raw:
-        raise HTTPException(401, "Open this app from its Telegram bot.")
+        raise HTTPException(
+            401,
+            "Open this app from its Telegram bot."
+        )
 
     try:
-        pairs = dict(parse_qsl(raw, keep_blank_values=True, strict_parsing=True))
+        pairs = dict(
+            parse_qsl(
+                raw,
+                keep_blank_values=True,
+                strict_parsing=True
+            )
+        )
+
         received_hash = pairs.pop("hash", None)
 
         if not received_hash:
             raise ValueError("Missing hash")
 
         data_check_string = "\n".join(
-            f"{key}={value}" for key, value in sorted(pairs.items())
+            f"{key}={value}"
+            for key, value in sorted(pairs.items())
         )
 
         secret_key = hmac.new(
-            b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256
+            b"WebAppData",
+            BOT_TOKEN.encode(),
+            hashlib.sha256
         ).digest()
 
         calculated_hash = hmac.new(
-            secret_key, data_check_string.encode(), hashlib.sha256
+            secret_key,
+            data_check_string.encode(),
+            hashlib.sha256
         ).hexdigest()
 
-        if not hmac.compare_digest(calculated_hash, received_hash):
+        if not hmac.compare_digest(
+            calculated_hash,
+            received_hash
+        ):
             raise ValueError("Invalid signature")
 
         auth_date = int(pairs.get("auth_date", "0"))
 
-        if auth_date <= 0 or time.time() - auth_date > INIT_DATA_MAX_AGE:
+        if (
+            auth_date <= 0
+            or time.time() - auth_date > INIT_DATA_MAX_AGE
+        ):
             raise ValueError("Expired init data")
 
         user = json.loads(pairs.get("user", "{}"))
@@ -405,12 +506,22 @@ def validate_init_data(raw: str) -> dict:
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(401, "Telegram session could not be verified.")
+        raise HTTPException(
+            401,
+            "Telegram session could not be verified."
+        )
 
 
 def get_user(authorization: str | None) -> dict:
-    if not authorization or not authorization.startswith("tma "):
-        raise HTTPException(401, "Telegram authentication required.")
+    if (
+        not authorization
+        or not authorization.startswith("tma ")
+    ):
+        raise HTTPException(
+            401,
+            "Telegram authentication required."
+        )
+
     return validate_init_data(authorization[4:].strip())
 
 
@@ -425,6 +536,7 @@ def verify_file_user(authorization=None, auth=None):
         if authorization and authorization.startswith("tma ")
         else (auth or "")
     )
+
     return validate_init_data(raw)
 
 
@@ -433,7 +545,12 @@ def verify_file_user(authorization=None, auth=None):
 # =========================================================
 
 class ItemInput(BaseModel):
-    id: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$")
+    id: str = Field(
+        min_length=2,
+        max_length=80,
+        pattern=r"^[a-z0-9-]+$"
+    )
+
     title_ar: str = Field(min_length=1, max_length=100)
     title_en: str = Field(min_length=1, max_length=100)
     category: str = Field(pattern=r"^(subject|lab)$")
@@ -449,6 +566,13 @@ class TelegramUploadSessionInput(BaseModel):
     position: int = Field(ge=1, le=10000)
 
 
+class SectionLabelsInput(BaseModel):
+    subject_ar: str = Field(min_length=1, max_length=100)
+    subject_en: str = Field(min_length=1, max_length=100)
+    lab_ar: str = Field(min_length=1, max_length=100)
+    lab_en: str = Field(min_length=1, max_length=100)
+
+
 # =========================================================
 # MAIN PAGE AND HEALTH
 # =========================================================
@@ -456,8 +580,13 @@ class TelegramUploadSessionInput(BaseModel):
 @app.get("/")
 def index():
     index_path = STATIC_DIR / "index.html"
+
     if not index_path.is_file():
-        raise HTTPException(500, "ملف الواجهة static/index.html غير موجود.")
+        raise HTTPException(
+            500,
+            "ملف الواجهة static/index.html غير موجود."
+        )
+
     return FileResponse(index_path)
 
 
@@ -466,7 +595,7 @@ def health():
     return {
         "ok": True,
         "app": "UASE Aviation Command Center",
-        "version": "1.1.0"
+        "version": "1.2.0"
     }
 
 
@@ -475,7 +604,9 @@ def health():
 # =========================================================
 
 @app.get("/api/bootstrap")
-def bootstrap(authorization: str | None = Header(default=None)):
+def bootstrap(
+    authorization: str | None = Header(default=None)
+):
     user = get_user(authorization)
 
     with db() as con:
@@ -485,6 +616,8 @@ def bootstrap(authorization: str | None = Header(default=None)):
             ORDER BY stage, category, sort_order, title_ar
         """).fetchall()
 
+        labels = get_section_labels(con)
+
     return {
         "user": {
             "id": user["id"],
@@ -492,7 +625,56 @@ def bootstrap(authorization: str | None = Header(default=None)):
             "username": user.get("username", "")
         },
         "is_admin": int(user["id"]) in ADMIN_IDS,
-        "items": [dict(row) for row in rows]
+        "items": [dict(row) for row in rows],
+        "labels": labels
+    }
+
+
+# =========================================================
+# SECTION LABEL MANAGEMENT
+# =========================================================
+
+@app.get("/api/admin/labels")
+def get_admin_labels(
+    authorization: str | None = Header(default=None)
+):
+    user = get_user(authorization)
+    require_admin(user)
+
+    with db() as con:
+        labels = get_section_labels(con)
+
+    return {"ok": True, "labels": labels}
+
+
+@app.put("/api/admin/labels")
+def update_admin_labels(
+    payload: SectionLabelsInput,
+    authorization: str | None = Header(default=None)
+):
+    user = get_user(authorization)
+    require_admin(user)
+
+    labels = {
+        "subject_ar": payload.subject_ar.strip(),
+        "subject_en": payload.subject_en.strip(),
+        "lab_ar": payload.lab_ar.strip(),
+        "lab_en": payload.lab_en.strip()
+    }
+
+    if any(not value for value in labels.values()):
+        raise HTTPException(
+            422,
+            "يجب إدخال أسماء جميع الأقسام."
+        )
+
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        save_section_labels(con, labels)
+
+    return {
+        "ok": True,
+        "labels": labels
     }
 
 
@@ -509,7 +691,10 @@ def create_item(
     require_admin(user)
 
     if payload.url and not payload.url.startswith("https://"):
-        raise HTTPException(422, "Only HTTPS links are allowed.")
+        raise HTTPException(
+            422,
+            "Only HTTPS links are allowed."
+        )
 
     with db() as con:
         con.execute("BEGIN IMMEDIATE")
@@ -520,10 +705,16 @@ def create_item(
         ).fetchone()
 
         if exists:
-            raise HTTPException(409, "معرّف هذا العنصر مستخدم مسبقاً.")
+            raise HTTPException(
+                409,
+                "معرّف هذا العنصر مستخدم مسبقاً."
+            )
 
         ensure_unique_item_title(
-            con, payload.title_ar, payload.category, payload.stage
+            con,
+            payload.title_ar,
+            payload.category,
+            payload.stage
         )
 
         con.execute("""
@@ -557,10 +748,16 @@ def update_item(
     require_admin(user)
 
     if item_id != payload.id:
-        raise HTTPException(400, "Item ID cannot be changed.")
+        raise HTTPException(
+            400,
+            "Item ID cannot be changed."
+        )
 
     if payload.url and not payload.url.startswith("https://"):
-        raise HTTPException(422, "Only HTTPS links are allowed.")
+        raise HTTPException(
+            422,
+            "Only HTTPS links are allowed."
+        )
 
     with db() as con:
         con.execute("BEGIN IMMEDIATE")
@@ -635,10 +832,16 @@ def delete_item(
                 f"هذا العنصر يحتوي على {file_count} ملفاً. أكد الحذف من الواجهة لحذف العنصر وملفاته نهائياً."
             )
 
-        con.execute("DELETE FROM item_files WHERE item_id=?", (item_id,))
-        con.execute("DELETE FROM items WHERE id=?", (item_id,))
+        con.execute(
+            "DELETE FROM item_files WHERE item_id=?",
+            (item_id,)
+        )
 
-        # جلسات الرفع الخاصة بالعنصر لا تعود صالحة بعد حذفه.
+        con.execute(
+            "DELETE FROM items WHERE id=?",
+            (item_id,)
+        )
+
         con.execute(
             "DELETE FROM telegram_upload_sessions WHERE item_id=?",
             (item_id,)
@@ -646,17 +849,27 @@ def delete_item(
 
     for row in rows:
         try:
-            (UPLOAD_DIR / row["stored_name"]).unlink(missing_ok=True)
+            (UPLOAD_DIR / row["stored_name"]).unlink(
+                missing_ok=True
+            )
         except OSError:
             pass
 
-    return {"ok": True, "deleted_files": file_count}
+    return {
+        "ok": True,
+        "deleted_files": file_count
+    }
 
 
 @app.get("/api/admin/status")
-def admin_status(authorization: str | None = Header(default=None)):
+def admin_status(
+    authorization: str | None = Header(default=None)
+):
     user = get_user(authorization)
-    return {"is_admin": int(user["id"]) in ADMIN_IDS}
+
+    return {
+        "is_admin": int(user["id"]) in ADMIN_IDS
+    }
 
 
 # =========================================================
@@ -679,13 +892,19 @@ def file_dict(row):
 
 def allowed_file_extension(filename):
     suffix = Path(filename).suffix.lower()
+
     allowed = {
         ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif",
         ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx",
         ".txt", ".zip", ".mp4"
     }
+
     if suffix not in allowed:
-        raise HTTPException(415, "نوع الملف غير مدعوم.")
+        raise HTTPException(
+            415,
+            "نوع الملف غير مدعوم."
+        )
+
     return suffix
 
 
@@ -699,18 +918,24 @@ async def save_upload(upload: UploadFile, original_name: str):
         with destination.open("wb") as out:
             while True:
                 chunk = await upload.read(1024 * 1024)
+
                 if not chunk:
                     break
 
                 total += len(chunk)
+
                 if total > MAX_UPLOAD_SIZE:
-                    raise HTTPException(413, "حجم الملف يتجاوز 30 MB.")
+                    raise HTTPException(
+                        413,
+                        "حجم الملف يتجاوز 30 MB."
+                    )
 
                 out.write(chunk)
 
     except Exception:
         destination.unlink(missing_ok=True)
         raise
+
     finally:
         await upload.close()
 
@@ -722,8 +947,14 @@ async def save_upload(upload: UploadFile, original_name: str):
 
 
 def insert_file_at_position(
-    con, item_id, file_id, display_name, stored_name,
-    content_type, total, position
+    con,
+    item_id,
+    file_id,
+    display_name,
+    stored_name,
+    content_type,
+    total,
+    position
 ):
     current = con.execute("""
         SELECT id
@@ -732,10 +963,17 @@ def insert_file_at_position(
         ORDER BY sort_order ASC, created_at ASC, id ASC
     """, (item_id,)).fetchall()
 
-    insert_at = max(1, min(int(position or len(current) + 1), len(current) + 1))
+    insert_at = max(
+        1,
+        min(
+            int(position or len(current) + 1),
+            len(current) + 1
+        )
+    )
 
     for index, existing in enumerate(current, start=1):
         new_index = index + 1 if index >= insert_at else index
+
         con.execute(
             "UPDATE item_files SET sort_order=? WHERE id=?",
             (new_index * 10, existing["id"])
@@ -778,7 +1016,10 @@ def list_item_files(
         ).fetchone()
 
         if not exists:
-            raise HTTPException(404, "المادة غير موجودة.")
+            raise HTTPException(
+                404,
+                "المادة غير موجودة."
+            )
 
         rows = con.execute("""
             SELECT *
@@ -787,7 +1028,9 @@ def list_item_files(
             ORDER BY sort_order ASC, created_at ASC, id ASC
         """, (item_id,)).fetchall()
 
-    return {"files": [file_dict(row) for row in rows]}
+    return {
+        "files": [file_dict(row) for row in rows]
+    }
 
 
 # =========================================================
@@ -812,13 +1055,25 @@ async def upload_item_file(
         ).fetchone()
 
     if not exists:
-        raise HTTPException(404, "المادة غير موجودة.")
+        raise HTTPException(
+            404,
+            "المادة غير موجودة."
+        )
 
     original_name = Path(file.filename or "file").name
-    stored_name, total, suffix = await save_upload(file, original_name)
+
+    stored_name, total, suffix = await save_upload(
+        file,
+        original_name
+    )
 
     file_id = uuid.uuid4().hex
-    clean_name = ((display_name or "").strip() or Path(original_name).stem)[:160]
+
+    clean_name = (
+        (display_name or "").strip()
+        or Path(original_name).stem
+    )[:160]
+
     content_type = file.content_type or "application/octet-stream"
 
     try:
@@ -831,25 +1086,44 @@ async def upload_item_file(
             ).fetchone()
 
             if not exists:
-                raise HTTPException(404, "المادة غير موجودة.")
+                raise HTTPException(
+                    404,
+                    "المادة غير موجودة."
+                )
 
             current_count = con.execute(
                 "SELECT COUNT(*) FROM item_files WHERE item_id=?",
                 (item_id,)
             ).fetchone()[0]
 
-            insert_at = current_count + 1 if position is None else position
+            insert_at = (
+                current_count + 1
+                if position is None
+                else position
+            )
 
             insert_file_at_position(
-                con, item_id, file_id, clean_name, stored_name,
-                content_type, total, insert_at
+                con,
+                item_id,
+                file_id,
+                clean_name,
+                stored_name,
+                content_type,
+                total,
+                insert_at
             )
 
     except Exception:
         (UPLOAD_DIR / stored_name).unlink(missing_ok=True)
         raise
 
-    return {"ok": True, "file": {"id": file_id, "name": clean_name}}
+    return {
+        "ok": True,
+        "file": {
+            "id": file_id,
+            "name": clean_name
+        }
+    }
 
 
 # =========================================================
@@ -865,10 +1139,16 @@ def create_telegram_upload_session(
     require_admin(user)
 
     if not BOT_USERNAME:
-        raise HTTPException(503, "BOT_USERNAME is not configured.")
+        raise HTTPException(
+            503,
+            "BOT_USERNAME is not configured."
+        )
 
     if not BRIDGE_SECRET:
-        raise HTTPException(503, "UASE_BRIDGE_SECRET is not configured.")
+        raise HTTPException(
+            503,
+            "UASE_BRIDGE_SECRET is not configured."
+        )
 
     with db() as con:
         item = con.execute(
@@ -877,7 +1157,10 @@ def create_telegram_upload_session(
         ).fetchone()
 
         if not item:
-            raise HTTPException(404, "المادة أو المختبر غير موجود.")
+            raise HTTPException(
+                404,
+                "المادة أو المختبر غير موجود."
+            )
 
         count = con.execute(
             "SELECT COUNT(*) FROM item_files WHERE item_id=?",
@@ -885,6 +1168,7 @@ def create_telegram_upload_session(
         ).fetchone()[0]
 
         position = min(payload.position, count + 1)
+
         token = secrets.token_urlsafe(32)
         now = int(time.time())
         expires_at = now + 600
@@ -894,13 +1178,20 @@ def create_telegram_upload_session(
             (token,admin_id,item_id,position,expires_at,used,created_at)
             VALUES (?,?,?,?,?,0,?)
         """, (
-            token, int(user["id"]), payload.item_id,
-            position, expires_at, now
+            token,
+            int(user["id"]),
+            payload.item_id,
+            position,
+            expires_at,
+            now
         ))
 
     return {
         "ok": True,
-        "bot_url": f"https://t.me/{BOT_USERNAME}?start=uaseupload_{token}",
+        "bot_url": (
+            f"https://t.me/{BOT_USERNAME}"
+            f"?start=uaseupload_{token}"
+        ),
         "expires_at": expires_at,
         "position": position
     }
@@ -915,16 +1206,34 @@ async def complete_telegram_upload(
     token: str = Form(...),
     admin_id: int = Form(...),
     file: UploadFile = File(...),
-    bridge_secret: str | None = Header(default=None, alias="X-UASE-Bridge-Secret")
+    bridge_secret: str | None = Header(
+        default=None,
+        alias="X-UASE-Bridge-Secret"
+    )
 ):
     if not BRIDGE_SECRET:
-        raise HTTPException(503, "Bridge secret is not configured.")
+        raise HTTPException(
+            503,
+            "Bridge secret is not configured."
+        )
 
-    if not bridge_secret or not hmac.compare_digest(bridge_secret, BRIDGE_SECRET):
-        raise HTTPException(403, "Invalid bridge authentication.")
+    if (
+        not bridge_secret
+        or not hmac.compare_digest(
+            bridge_secret,
+            BRIDGE_SECRET
+        )
+    ):
+        raise HTTPException(
+            403,
+            "Invalid bridge authentication."
+        )
 
     if admin_id not in ADMIN_IDS:
-        raise HTTPException(403, "غير مسموح لهذا المشرف.")
+        raise HTTPException(
+            403,
+            "غير مسموح لهذا المشرف."
+        )
 
     with db() as con:
         session = con.execute(
@@ -933,16 +1242,28 @@ async def complete_telegram_upload(
         ).fetchone()
 
         if not session:
-            raise HTTPException(404, "جلسة الرفع غير موجودة.")
+            raise HTTPException(
+                404,
+                "جلسة الرفع غير موجودة."
+            )
 
         if session["used"]:
-            raise HTTPException(409, "تم استخدام جلسة الرفع مسبقاً.")
+            raise HTTPException(
+                409,
+                "تم استخدام جلسة الرفع مسبقاً."
+            )
 
         if int(session["expires_at"]) < int(time.time()):
-            raise HTTPException(410, "انتهت صلاحية جلسة الرفع.")
+            raise HTTPException(
+                410,
+                "انتهت صلاحية جلسة الرفع."
+            )
 
         if int(session["admin_id"]) != admin_id:
-            raise HTTPException(403, "المشرف لا يطابق صاحب جلسة الرفع.")
+            raise HTTPException(
+                403,
+                "المشرف لا يطابق صاحب جلسة الرفع."
+            )
 
         item = con.execute(
             "SELECT id FROM items WHERE id=?",
@@ -950,10 +1271,20 @@ async def complete_telegram_upload(
         ).fetchone()
 
         if not item:
-            raise HTTPException(404, "المادة أو المختبر غير موجود.")
+            raise HTTPException(
+                404,
+                "المادة أو المختبر غير موجود."
+            )
 
-    original_name = Path(file.filename or "telegram_file").name
-    stored_name, total, suffix = await save_upload(file, original_name)
+    original_name = Path(
+        file.filename or "telegram_file"
+    ).name
+
+    stored_name, total, suffix = await save_upload(
+        file,
+        original_name
+    )
+
     file_id = uuid.uuid4().hex
     clean_name = Path(original_name).stem[:160]
     content_type = file.content_type or "application/octet-stream"
@@ -973,7 +1304,10 @@ async def complete_telegram_upload(
                 or int(session["expires_at"]) < int(time.time())
                 or int(session["admin_id"]) != admin_id
             ):
-                raise HTTPException(409, "جلسة الرفع غير صالحة أو مستخدمة.")
+                raise HTTPException(
+                    409,
+                    "جلسة الرفع غير صالحة أو مستخدمة."
+                )
 
             item = con.execute(
                 "SELECT id FROM items WHERE id=?",
@@ -981,7 +1315,10 @@ async def complete_telegram_upload(
             ).fetchone()
 
             if not item:
-                raise HTTPException(404, "المادة أو المختبر غير موجود.")
+                raise HTTPException(
+                    404,
+                    "المادة أو المختبر غير موجود."
+                )
 
             insert_file_at_position(
                 con,
@@ -1005,7 +1342,11 @@ async def complete_telegram_upload(
 
     return {
         "ok": True,
-        "file": {"id": file_id, "name": clean_name, "size": total}
+        "file": {
+            "id": file_id,
+            "name": clean_name,
+            "size": total
+        }
     }
 
 
@@ -1025,10 +1366,16 @@ def reorder_item_file(
     try:
         position = int(payload.get("position", 0))
     except (TypeError, ValueError):
-        raise HTTPException(422, "رقم الترتيب غير صالح.")
+        raise HTTPException(
+            422,
+            "رقم الترتيب غير صالح."
+        )
 
     if position < 1:
-        raise HTTPException(422, "يجب أن يبدأ الترتيب من الرقم 1.")
+        raise HTTPException(
+            422,
+            "يجب أن يبدأ الترتيب من الرقم 1."
+        )
 
     with db() as con:
         con.execute("BEGIN IMMEDIATE")
@@ -1039,7 +1386,10 @@ def reorder_item_file(
         ).fetchone()
 
         if not selected:
-            raise HTTPException(404, "الملف غير موجود.")
+            raise HTTPException(
+                404,
+                "الملف غير موجود."
+            )
 
         rows = con.execute("""
             SELECT id
@@ -1060,7 +1410,10 @@ def reorder_item_file(
                 (index * 10, current_id)
             )
 
-    return {"ok": True, "position": min(position, len(ids))}
+    return {
+        "ok": True,
+        "position": min(position, len(ids))
+    }
 
 
 # =========================================================
@@ -1079,7 +1432,10 @@ def rename_item_file(
     name = str(payload.get("name", "")).strip()
 
     if not name or len(name) > 160:
-        raise HTTPException(422, "اكتب اسماً من 1 إلى 160 حرفاً.")
+        raise HTTPException(
+            422,
+            "اكتب اسماً من 1 إلى 160 حرفاً."
+        )
 
     with db() as con:
         cur = con.execute(
@@ -1088,7 +1444,10 @@ def rename_item_file(
         )
 
         if cur.rowcount == 0:
-            raise HTTPException(404, "الملف غير موجود.")
+            raise HTTPException(
+                404,
+                "الملف غير موجود."
+            )
 
     return {"ok": True}
 
@@ -1114,10 +1473,17 @@ def delete_item_file(
         ).fetchone()
 
         if not row:
-            raise HTTPException(404, "الملف غير موجود.")
+            raise HTTPException(
+                404,
+                "الملف غير موجود."
+            )
 
         item_id = row["item_id"]
-        con.execute("DELETE FROM item_files WHERE id=?", (file_id,))
+
+        con.execute(
+            "DELETE FROM item_files WHERE id=?",
+            (file_id,)
+        )
 
         remaining = con.execute("""
             SELECT id
@@ -1133,7 +1499,9 @@ def delete_item_file(
             )
 
     try:
-        (UPLOAD_DIR / row["stored_name"]).unlink(missing_ok=True)
+        (UPLOAD_DIR / row["stored_name"]).unlink(
+            missing_ok=True
+        )
     except OSError:
         pass
 
@@ -1159,12 +1527,18 @@ def download_item_file(
         ).fetchone()
 
     if not row:
-        raise HTTPException(404, "الملف غير موجود.")
+        raise HTTPException(
+            404,
+            "الملف غير موجود."
+        )
 
     path = UPLOAD_DIR / row["stored_name"]
 
     if not path.is_file():
-        raise HTTPException(404, "الملف غير متاح على الخادم.")
+        raise HTTPException(
+            404,
+            "الملف غير متاح على الخادم."
+        )
 
     download_name = f"{row['display_name']}{path.suffix}"
 
@@ -1195,12 +1569,18 @@ def preview_item_file(
         ).fetchone()
 
     if not row:
-        raise HTTPException(404, "الملف غير موجود.")
+        raise HTTPException(
+            404,
+            "الملف غير موجود."
+        )
 
     path = UPLOAD_DIR / row["stored_name"]
 
     if not path.is_file():
-        raise HTTPException(404, "الملف غير متاح على الخادم.")
+        raise HTTPException(
+            404,
+            "الملف غير متاح على الخادم."
+        )
 
     content_type = (
         row["content_type"] or "application/octet-stream"
@@ -1220,5 +1600,7 @@ def preview_item_file(
         path,
         media_type=content_type,
         filename=display_name,
-        content_disposition_type="inline" if inline else "attachment"
+        content_disposition_type=(
+            "inline" if inline else "attachment"
+        )
     )
