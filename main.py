@@ -83,7 +83,7 @@ app = FastAPI(
 
 app.mount(
     "/static",
-    StaticFiles(directory=STATIC_DIR),
+    StaticFiles(directory=STATIC_DIR, max_age=0),
     name="static"
 )
 
@@ -576,7 +576,8 @@ def item_dict(row):
 @app.get("/")
 def index():
     return FileResponse(
-        STATIC_DIR / "index.html"
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
     )
 
 
