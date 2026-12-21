@@ -83,7 +83,7 @@ app = FastAPI(
 
 app.mount(
     "/static",
-    StaticFiles(directory=STATIC_DIR, max_age=0),
+    StaticFiles(directory=STATIC_DIR),
     name="static"
 )
 
