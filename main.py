@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 from fastapi import (
     FastAPI,
     Header,
+    Body,
     HTTPException,
     UploadFile,
     File,
@@ -607,8 +608,19 @@ def bootstrap(
             FROM items
             ORDER BY stage, category, sort_order, title_ar
         """).fetchall()
+        ui_row = con.execute(
+            "SELECT value FROM settings WHERE key='ui_texts'"
+        ).fetchone()
+
+    try:
+        ui_texts = json.loads(ui_row["value"]) if ui_row else {}
+        if not isinstance(ui_texts, dict):
+            ui_texts = {}
+    except (TypeError, ValueError, json.JSONDecodeError):
+        ui_texts = {}
 
     return {
+        "ui_texts": ui_texts,
         "user": {
             "id": user["id"],
             "first_name": user.get("first_name", ""),
@@ -620,6 +632,41 @@ def bootstrap(
             for row in rows
         ],
     }
+
+
+@app.put("/api/admin/ui-texts")
+def update_ui_texts(
+    payload: dict = Body(default={}),
+    authorization: str | None = Header(default=None)
+):
+    user = get_user(authorization)
+    require_admin(user)
+    allowed_keys = {"brand.logo", "brand.eyebrow", "brand.status", "brand.title", "brand.subtitle", "brand.university", "brand.slogan", "nav.home", "nav.admin", "home.title", "home.eyebrow", "home.hint", "home.stagePrefix", "home.stageSuffix", "home.countLabel", "home.footer", "stage.1", "stage.2", "stage.3", "stage.4", "category.subject.ar", "category.subject.en", "category.subject.icon", "category.lab.ar", "category.lab.en", "category.lab.icon", "category.open", "category.empty", "category.itemCountSubjects", "category.itemCountLabs", "admin.title", "admin.backHome", "admin.backStages", "admin.stageTitle", "admin.stageAction", "admin.stageEnglish", "admin.editButton", "admin.addSubject", "admin.addLab", "admin.save", "files.back", "files.loading", "files.empty", "files.open", "files.addTitle", "files.pickLabel", "files.positionLabel", "files.uploadPhone", "files.uploadTelegram", "files.uploading", "files.addSuccess", "files.deleteConfirm", "files.deleted", "files.reorderSuccess", "search.title", "search.eyebrow", "search.empty", "messages.noItems"}
+    incoming = payload.get("texts", {})
+    if not isinstance(incoming, dict):
+        raise HTTPException(422, "Invalid UI text data.")
+    clean = {}
+    for key, value in incoming.items():
+        if key not in allowed_keys or not isinstance(value, str):
+            continue
+        value = value.strip()
+        if len(value) > 180:
+            raise HTTPException(422, f"Text is too long: {key}")
+        clean[key] = value
+    with db() as con:
+        row = con.execute("SELECT value FROM settings WHERE key='ui_texts'").fetchone()
+        try:
+            current = json.loads(row["value"]) if row else {}
+            if not isinstance(current, dict):
+                current = {}
+        except (TypeError, ValueError, json.JSONDecodeError):
+            current = {}
+        current.update(clean)
+        con.execute("""
+            INSERT INTO settings(key, value) VALUES('ui_texts', ?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value
+        """, (json.dumps(current, ensure_ascii=False),))
+    return {"ok": True, "ui_texts": current}
 
 
 # =========================================================
