@@ -111,8 +111,8 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   {n:3,c:0x84cc16,label:"المرحلة الثالثة",bottom:1.12,top:0.67,y:1.84},
   {n:4,c:0xfacc15,label:"المرحلة الرابعة",bottom:0.67,top:0.015,y:2.76}
  ];
- function makeText(number,label){const c=document.createElement("canvas");c.width=1400;c.height=440;const x=c.getContext("2d");x.clearRect(0,0,1400,440);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.shadowColor="rgba(0,0,0,.32)";x.shadowBlur=5;x.shadowOffsetY=4;x.fillStyle="#ffffff";x.font="900 214px Arial,Tahoma,sans-serif";x.fillText(String(number),700,142,1320);x.shadowBlur=3;x.shadowOffsetY=2;x.font="900 112px Tahoma,Arial,sans-serif";x.fillText(label,700,340,1320);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
- function makeCurvedLabel(tex,bottom,top,tierHeight,labelHeight){const positions=[],uvs=[],indices=[],segments=48,rows=8,angle=1.12;for(let j=0;j<=rows;j++){const v=j/rows,localY=-labelHeight/2+v*labelHeight,ratio=(localY+tierHeight/2)/tierHeight,radius=bottom+(top-bottom)*ratio;for(let i=0;i<=segments;i++){const u=i/segments,a=-angle+u*angle*2;positions.push(Math.sin(a)*radius,localY,Math.cos(a)*radius+.025);uvs.push(u,1-v)}}for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g}
+ function makeText(number,label){const c=document.createElement("canvas");c.width=1400;c.height=440;const x=c.getContext("2d");x.clearRect(0,0,1400,440);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.shadowColor="rgba(0,0,0,.32)";x.shadowBlur=5;x.shadowOffsetY=4;x.fillStyle="#ffffff";x.font="900 236px Arial,Tahoma,sans-serif";x.lineWidth=5;x.strokeStyle="rgba(12,22,42,.34)";x.strokeText(String(number),700,142,1320);x.fillText(String(number),700,142,1320);x.shadowBlur=4;x.shadowOffsetY=2;x.font="900 126px Tahoma,Arial,sans-serif";x.strokeText(label,700,340,1320);x.fillText(label,700,340,1320);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ function makeCurvedLabel(tex,bottom,top,tierHeight,labelHeight){const positions=[],uvs=[],indices=[],segments=48,rows=8,angle=1.12;for(let j=0;j<=rows;j++){const v=j/rows,localY=-labelHeight/2+v*labelHeight,ratio=(localY+tierHeight/2)/tierHeight,radius=bottom+(top-bottom)*ratio;for(let i=0;i<=segments;i++){const u=i/segments,a=-angle+u*angle*2;positions.push(Math.sin(a)*radius,localY,Math.cos(a)*radius+.12);uvs.push(u,1-v)}}for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g}
  window.createUasePyramid=function(host,admin){
   if(active.has(host)){active.get(host)();active.delete(host)}
   const canvas=host.querySelector("canvas"),loading=host.querySelector(".pyramid-loading");if(!canvas)return;
@@ -136,8 +136,8 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
    if(v.n!==4){const upperRim=new THREE.Mesh(new THREE.TorusGeometry(v.top-.025,.022,10,128),rimMat);upperRim.rotation.x=Math.PI/2;upperRim.position.y=v.y+h-.025;tierGroup.add(upperRim)}
    const tex=makeText(v.n,v.label),labelHeight=.54;
    const labelGeo=makeCurvedLabel(tex,v.bottom,v.top,h,labelHeight);
-   const label=new THREE.Mesh(labelGeo,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-   label.position.y=mid-.105;tierGroup.add(label);
+   const label=new THREE.Mesh(labelGeo,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+   label.position.y=mid;label.renderOrder=20;tierGroup.add(label);
    tierGroup.position.x=2.8;root.add(tierGroup);tierGroups.push(tierGroup);disposables.push(tex);
   });
    const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
