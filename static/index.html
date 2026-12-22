@@ -15,6 +15,7 @@
     .stage-pyramid:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5%;background:linear-gradient(180deg,transparent,#083c8a80);pointer-events:none;z-index:2}
     .stage-pyramid canvas{position:relative;z-index:1;display:block;width:100%;height:100%;outline:none;cursor:grab;touch-action:pan-y}
     .stage-pyramid canvas:active{cursor:grabbing}
+    .stage-pyramid{animation:pyramidEnter 1.05s cubic-bezier(.18,.78,.22,1) both;transform-origin:center center;will-change:transform,opacity}@keyframes pyramidEnter{0%{opacity:0;transform:translate3d(105%,0,0) rotateY(-18deg) scale(.88)}72%{opacity:1;transform:translate3d(-2%,0,0) rotateY(2deg) scale(1.015)}100%{opacity:1;transform:translate3d(0,0,0) rotateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.stage-pyramid{animation:none;will-change:auto}}
     .stage-pyramid .pyramid-loading,.stage-pyramid .pyramid-fallback{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;padding:20px;color:#eaf4ff;font-size:13px;line-height:1.8;pointer-events:none}
     @media(max-width:390px){.stage-pyramid{width:100%;border-radius:16px}}
     .upload-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
@@ -123,16 +124,16 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   const key=new THREE.DirectionalLight(0xffffff,2.15);key.position.set(-4.5,7,6.5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.1,96),new THREE.ShadowMaterial({opacity:.3}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.10;floor.receiveShadow=true;scene.add(floor);
   root.position.y=-2.10;
-  const pick=[],disposables=[];
-  tiers.forEach(v=>{
-   const h=.91,mid=v.y+h/2;
+  const pick=[],disposables=[],tierGroups=[];
+  tiers.forEach((v,index)=>{
+   const h=.91,mid=v.y+h/2,tierGroup=new THREE.Group();
    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(v.n===4?0:v.top,v.bottom,h,96,1,false),new THREE.MeshStandardMaterial({color:v.c,metalness:0,roughness:1}));
-   mesh.position.y=mid;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stage=v.n;root.add(mesh);pick.push(mesh);
-   const edge=new THREE.Mesh(new THREE.TorusGeometry(v.bottom-.018,.016,8,96),new THREE.MeshStandardMaterial({color:0x26334d,metalness:0,roughness:1,transparent:true,opacity:.22}));edge.rotation.x=Math.PI/2;edge.position.y=v.y+.012;root.add(edge);
-   const tex=makeText(v.n,v.label),radius=(v.bottom+v.top)/2+.009;
+   mesh.position.y=mid;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stage=v.n;tierGroup.add(mesh);pick.push(mesh);
+   const edge=new THREE.Mesh(new THREE.TorusGeometry(v.bottom-.018,.016,8,96),new THREE.MeshStandardMaterial({color:0x26334d,metalness:0,roughness:1,transparent:true,opacity:.22}));edge.rotation.x=Math.PI/2;edge.position.y=v.y+.012;tierGroup.add(edge);
+   const tex=makeText(v.n,v.label);
    const labelHeight=Math.min(.56,v.bottom*.34),labelTop=v.bottom+(v.top-v.bottom)*.72,labelBottom=v.bottom+(v.top-v.bottom)*.28;
    const label=new THREE.Mesh(new THREE.CylinderGeometry(labelTop+.009,labelBottom+.009,labelHeight,96,1,true,-.72,1.44),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-   label.position.y=mid;root.add(label);disposables.push(tex);
+   label.position.y=mid;tierGroup.add(label);tierGroup.position.x=1.25;root.add(tierGroup);tierGroups.push(tierGroup);disposables.push(tex);
   });
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
@@ -144,7 +145,8 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   canvas.addEventListener("keydown",e=>{const n=Number(e.key);if(n>=1&&n<=4){e.preventDefault();window.selectStage(n,admin)}else if(e.key==="Enter"){e.preventDefault();window.selectStage(4,admin)}});
   observer=new ResizeObserver(resize);observer.observe(host);
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches,start=performance.now();
-  function animate(now){if(disposed)return;raf=requestAnimationFrame(animate);if(!reduced)root.rotation.y=-.12+Math.sin((now-start)/1000*.25)*.045;renderer.render(scene,camera)}
+  if(reduced)tierGroups.forEach(g=>g.position.x=0);
+  function animate(now){if(disposed)return;raf=requestAnimationFrame(animate);const elapsed=now-start;if(!reduced){root.rotation.y=-.12+Math.sin(elapsed/1000*.25)*.045;tierGroups.forEach((g,i)=>{const p=Math.max(0,Math.min(1,(elapsed-i*115)/620));const eased=1-Math.pow(1-p,3);g.position.x=1.25*(1-eased)})}renderer.render(scene,camera)}
   raf=requestAnimationFrame(animate);if(loading)loading.remove();
   active.set(host,function(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});disposables.forEach(t=>t.dispose())});
  };
