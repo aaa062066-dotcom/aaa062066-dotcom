@@ -120,8 +120,6 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   const root=new THREE.Group();root.rotation.y=-.12;scene.add(root);
   scene.add(new THREE.HemisphereLight(0xffffff,0x343047,1.45));
   const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-4,7,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
-  const rim=new THREE.DirectionalLight(0x6ccfff,2.4);rim.position.set(4,3,-4);scene.add(rim);
-  const fill=new THREE.PointLight(0x9c69ff,22,12);fill.position.set(0,2.4,4);scene.add(fill);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.1,96),new THREE.ShadowMaterial({opacity:.3}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
   const base=new THREE.Mesh(new THREE.CylinderGeometry(1.94,2.04,.13,96),new THREE.MeshStandardMaterial({color:0x26334d,metalness:0,roughness:1}));base.position.y=-.09;base.castShadow=true;base.receiveShadow=true;root.add(base);
   const pick=[],disposables=[];
@@ -135,7 +133,6 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
    const label=new THREE.Mesh(new THREE.CylinderGeometry(labelTop+.009,labelBottom+.009,labelHeight,96,1,true,-.72,1.44),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
    label.position.y=mid;root.add(label);disposables.push(tex);
   });
-  const tip=new THREE.Mesh(new THREE.SphereGeometry(.06,24,16),new THREE.MeshStandardMaterial({color:0xfacc15,metalness:0,roughness:1}));tip.position.y=3.63;root.add(tip);
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   function click(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height*2-1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pick,false)[0];if(hit&&hit.object.userData.stage)window.selectStage(hit.object.userData.stage,admin)}
