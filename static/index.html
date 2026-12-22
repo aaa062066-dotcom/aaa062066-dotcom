@@ -131,8 +131,9 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
    mesh.position.y=mid;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stage=v.n;root.add(mesh);pick.push(mesh);
    const edge=new THREE.Mesh(new THREE.TorusGeometry(v.bottom-.018,.016,8,96),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.25,roughness:.28,transparent:true,opacity:.32}));edge.rotation.x=Math.PI/2;edge.position.y=v.y+.012;root.add(edge);
    const tex=makeText(v.label),radius=(v.bottom+v.top)/2+.018;
-   const label=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(.42,v.bottom*.92),.25),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-   label.position.set(0,mid+.01,radius);root.add(label);disposables.push(tex);
+   const labelHeight=Math.min(.42,v.bottom*.28),labelTop=v.bottom+(v.top-v.bottom)*.65,labelBottom=v.bottom+(v.top-v.bottom)*.35;
+   const label=new THREE.Mesh(new THREE.CylinderGeometry(labelTop+.012,labelBottom+.012,labelHeight,96,1,true,Math.PI/2-.72,1.44),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+   label.position.y=mid;root.add(label);disposables.push(tex);
   });
   const tip=new THREE.Mesh(new THREE.SphereGeometry(.06,24,16),new THREE.MeshStandardMaterial({color:0xffe9a0,metalness:.25,roughness:.25,emissive:0x5a3c12,emissiveIntensity:.2}));tip.position.y=3.63;root.add(tip);
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
