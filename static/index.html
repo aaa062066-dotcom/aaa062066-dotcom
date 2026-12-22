@@ -72,7 +72,7 @@ function stagePyramidMarkup(admin=false){
   const bottom=boundary(v.bottom);
   const band=v.n===4?`${top} C 207 47 267 78 360 91 L 360 91 Q 180 106 0 91 C 93 78 153 47 180 24 Z`:
    `${top} L 360 ${v.top} L 360 ${v.bottom} Q 180 ${v.bottom+15} 0 ${v.bottom} L 0 ${v.top} Z`;
-  const label=escapeHtml(stageName(v.n).replace(/^🎓\\s*/,'').replace(/\\s*·\\s*STAGE\\s*\\d+$/i,''));
+  const label=escapeHtml(stageName(v.n).replace('🎓 ','').replace(' · STAGE '+v.n,''));
   return `<g class="pyramid-level stage-${v.n}" role="button" tabindex="0" aria-label="${label}" onclick="selectStage(${v.n},${admin})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${v.n},${admin})}"><path d="${band}" fill="${v.gradient}"/><text class="stage-label" x="180" y="${v.labelY}" direction="rtl" unicode-bidi="plaintext">${label}</text></g>`;
  }).join('');
  const cone='M 180 24 C 222 61 286 201 352 276 Q 360 292 340 300 Q 180 328 20 300 Q 0 292 8 276 C 74 201 138 61 180 24 Z';
