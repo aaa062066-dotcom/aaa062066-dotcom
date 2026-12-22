@@ -131,22 +131,23 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
    mesh.position.y=mid;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stage=v.n;root.add(mesh);pick.push(mesh);
    const edge=new THREE.Mesh(new THREE.TorusGeometry(v.bottom-.018,.016,8,96),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.25,roughness:.28,transparent:true,opacity:.32}));edge.rotation.x=Math.PI/2;edge.position.y=v.y+.012;root.add(edge);
    const tex=makeText(v.label),radius=(v.bottom+v.top)/2+.018;
-   const label=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(.76,v.bottom*1.18),.34),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+   const label=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(.42,v.bottom*.92),.25),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
    label.position.set(0,mid+.01,radius);root.add(label);disposables.push(tex);
   });
   const tip=new THREE.Mesh(new THREE.SphereGeometry(.06,24,16),new THREE.MeshStandardMaterial({color:0xffe9a0,metalness:.25,roughness:.25,emissive:0x5a3c12,emissiveIntensity:.2}));tip.position.y=3.63;root.add(tip);
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   function click(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height*2-1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pick,false)[0];if(hit&&hit.object.userData.stage)window.selectStage(hit.object.userData.stage,admin)}
-  function pointerDown(e){down={x:e.clientX,y:e.clientY}}
-  function pointerUp(e){if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved<8)click(e)}
-  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointerup",pointerUp);
-  canvas.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();window.selectStage(4,admin)}});
+  function pointerDown(e){down={x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false}}
+  function pointerMove(e){if(!down)return;const dx=e.clientX-down.lastX;down.lastX=e.clientX;if(Math.abs(e.clientX-down.x)>7||Math.abs(e.clientY-down.y)>7)down.moved=true;if(down.moved)root.rotation.y+=dx*.008}
+  function pointerUp(e){if(!down)return;const moved=down.moved;down=null;if(!moved)click(e)}
+  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",()=>{down=null});
+  canvas.addEventListener("keydown",e=>{const n=Number(e.key);if(n>=1&&n<=4){e.preventDefault();window.selectStage(n,admin)}else if(e.key==="Enter"){e.preventDefault();window.selectStage(4,admin)}});
   observer=new ResizeObserver(resize);observer.observe(host);
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches,start=performance.now();
   function animate(now){if(disposed)return;raf=requestAnimationFrame(animate);if(!reduced)root.rotation.y=-.12+Math.sin((now-start)/1000*.25)*.045;renderer.render(scene,camera)}
   raf=requestAnimationFrame(animate);if(loading)loading.remove();
-  active.set(host,function(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointerup",pointerUp);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});disposables.forEach(t=>t.dispose())});
+  active.set(host,function(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});disposables.forEach(t=>t.dispose())});
  };
  window.dispatchEvent(new Event("uase-three-ready"));
 })();
