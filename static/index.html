@@ -18,7 +18,7 @@
     .pyramid-level:focus path,.pyramid-level:hover path{filter:brightness(1.12)}
     .pyramid-level:active path{filter:brightness(1.2)}
     .pyramid-level text{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;fill:#172536;text-anchor:middle;pointer-events:none}
-    .pyramid-level .stage-label{font-size:15px;font-weight:850;paint-order:stroke;stroke:#ffffff70;stroke-width:1px}
+    .pyramid-level .stage-label{font-size:13px;font-weight:850;paint-order:stroke;stroke:#ffffff70;stroke-width:1px}
     .pyramid-level .stage-count{font-size:9px;font-weight:700;letter-spacing:.3px;opacity:.82}
     .pyramid-level.stage-4{animation-delay:.08s}.pyramid-level.stage-3{animation-delay:.28s}.pyramid-level.stage-2{animation-delay:.48s}.pyramid-level.stage-1{animation-delay:.68s}
     @keyframes pyramidAssemble{0%{opacity:0;transform:translateX(48px) scale(.97)}72%{opacity:1;transform:translateX(-4px) scale(1.01)}100%{opacity:1;transform:translateX(0) scale(1)}}
@@ -70,7 +70,7 @@ function stagePyramidMarkup(admin=false){
   const leftTop=180-v.rt,rightTop=180+v.rt,leftBottom=180-v.rb,rightBottom=180+v.rb;
   const path=`M ${leftTop} ${v.top} C ${leftTop-3} ${v.top+28}, ${leftBottom-7} ${v.bottom-28}, ${leftBottom} ${v.bottom} A ${v.rb} ${v.yb} 0 0 0 ${rightBottom} ${v.bottom} C ${rightBottom+7} ${v.bottom-28}, ${rightTop+3} ${v.top+28}, ${rightTop} ${v.top} A ${v.rt} ${v.yt} 0 0 0 ${leftTop} ${v.top} Z`;
   const count=state.items.filter(x=>Number(x.stage||3)===v.n).length;
-  const label=escapeHtml(stageName(v.n).replace(/^🎓\\s*/,'')); 
+  const label=escapeHtml(stageName(v.n).replace(/^🎓\s*/,'').replace(/\s*·\s*STAGE\s*\d+$/i,'')); 
   return `<g class="pyramid-level stage-${v.n}" role="button" tabindex="0" aria-label="${label}" onclick="selectStage(${v.n},${admin})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${v.n},${admin})}"><path d="${path}" fill="${v.color}"/><text class="stage-label" x="180" y="${Math.round((v.top+v.bottom)/2)-2}" direction="rtl" unicode-bidi="plaintext">${label}</text><text class="stage-count" x="180" y="${Math.round((v.top+v.bottom)/2)+15}">${count} ${escapeHtml(T('home.countLabel','عناصر'))}</text></g>`;
  }).join('');
  return `<div class="stage-pyramid" role="group" aria-label="هرم المراحل الدراسية، المرحلة الأولى في القاعدة والمرحلة الرابعة في القمة"><svg viewBox="0 0 360 342" role="img" aria-labelledby="stage-pyramid-title"><title id="stage-pyramid-title">المراحل الدراسية الأربع</title>${parts}</svg></div>`;
