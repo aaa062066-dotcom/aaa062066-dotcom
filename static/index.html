@@ -110,17 +110,17 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   {n:3,c:0x84cc16,label:"المرحلة الثالثة",bottom:0.91,top:0.48,y:1.80},
   {n:4,c:0xfacc15,label:"المرحلة الرابعة",bottom:0.48,top:0.055,y:2.69}
  ];
- function makeText(number,label){const c=document.createElement("canvas");c.width=1024;c.height=320;const x=c.getContext("2d");x.clearRect(0,0,1024,320);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.shadowColor="transparent";x.fillStyle="#ffffff";x.font="900 116px Arial,Tahoma,sans-serif";x.fillText(String(number),512,94,900);x.font="900 66px Tahoma,Arial,sans-serif";x.fillText(label,512,232,940);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ function makeText(number,label){const c=document.createElement("canvas");c.width=1200;c.height=380;const x=c.getContext("2d");x.clearRect(0,0,1200,380);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.shadowColor="rgba(0,0,0,.22)";x.shadowBlur=7;x.shadowOffsetY=3;x.fillStyle="#ffffff";x.font="900 154px Arial,Tahoma,sans-serif";x.fillText(String(number),600,112,1080);x.shadowBlur=4;x.shadowOffsetY=2;x.font="800 68px Tahoma,Arial,sans-serif";x.fillText(label,600,278,1100);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
  window.createUasePyramid=function(host,admin){
   if(active.has(host)){active.get(host)();active.delete(host)}
   const canvas=host.querySelector("canvas"),loading=host.querySelector(".pyramid-loading");if(!canvas)return;
   let renderer,raf=0,observer,disposed=false,down=null;
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(host.clientWidth,host.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping}
   catch(err){if(loading){loading.className="pyramid-fallback";loading.textContent="هذا المتصفح أو الجهاز لا يدعم عرض WebGL ثلاثي الأبعاد."}return}
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,host.clientWidth/host.clientHeight,.1,100);camera.position.set(.25,3.9,14.5);camera.lookAt(0,1.65,0);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,host.clientWidth/host.clientHeight,.1,100);camera.position.set(.25,3.75,13.8);camera.lookAt(0,1.62,0);
   const root=new THREE.Group();root.rotation.y=-.12;scene.add(root);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x343047,1.45));
-  const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-4,7,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x20243d,1.25));
+  const key=new THREE.DirectionalLight(0xffffff,2.15);key.position.set(-4.5,7,6.5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.1,96),new THREE.ShadowMaterial({opacity:.3}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.10;floor.receiveShadow=true;scene.add(floor);
   root.position.y=-2.10;
   const pick=[],disposables=[];
