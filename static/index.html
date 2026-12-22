@@ -109,33 +109,33 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   {n:3,c:0x84cc16,label:"المرحلة الثالثة",bottom:0.91,top:0.48,y:1.80},
   {n:4,c:0xfacc15,label:"المرحلة الرابعة",bottom:0.48,top:0.055,y:2.69}
  ];
- function makeText(label){const c=document.createElement("canvas");c.width=1024;c.height=256;const x=c.getContext("2d");x.clearRect(0,0,1024,256);x.direction="rtl";x.textAlign="center";x.textBaseline="middle";x.font="900 76px Tahoma,Arial,sans-serif";x.shadowColor="#07101f";x.shadowBlur=10;x.shadowOffsetY=5;x.fillStyle="#fff";x.fillText(label,512,128,940);x.shadowColor="transparent";x.shadowBlur=0;x.lineWidth=2;x.strokeStyle="#ffffff80";x.strokeText(label,512,126,940);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ function makeText(number,label){const c=document.createElement("canvas");c.width=1024;c.height=320;const x=c.getContext("2d");x.clearRect(0,0,1024,320);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.shadowColor="transparent";x.fillStyle="#ffffff";x.font="900 116px Arial,Tahoma,sans-serif";x.fillText(String(number),512,94,900);x.font="900 66px Tahoma,Arial,sans-serif";x.fillText(label,512,232,940);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
  window.createUasePyramid=function(host,admin){
   if(active.has(host)){active.get(host)();active.delete(host)}
   const canvas=host.querySelector("canvas"),loading=host.querySelector(".pyramid-loading");if(!canvas)return;
   let renderer,raf=0,observer,disposed=false,down=null;
-  try{renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(host.clientWidth,host.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2}
+  try{renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(host.clientWidth,host.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping}
   catch(err){if(loading){loading.className="pyramid-fallback";loading.textContent="هذا المتصفح أو الجهاز لا يدعم عرض WebGL ثلاثي الأبعاد."}return}
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,host.clientWidth/host.clientHeight,.1,100);camera.position.set(.25,3.9,9.8);camera.lookAt(0,1.65,0);
   const root=new THREE.Group();root.rotation.y=-.12;scene.add(root);
-  scene.add(new THREE.HemisphereLight(0xe6f3ff,0x19112c,2.0));
-  const key=new THREE.DirectionalLight(0xffffff,4.0);key.position.set(-4,7,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x343047,1.45));
+  const key=new THREE.DirectionalLight(0xffffff,2.0);key.position.set(-4,7,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
   const rim=new THREE.DirectionalLight(0x6ccfff,2.4);rim.position.set(4,3,-4);scene.add(rim);
   const fill=new THREE.PointLight(0x9c69ff,22,12);fill.position.set(0,2.4,4);scene.add(fill);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(3.1,96),new THREE.ShadowMaterial({opacity:.3}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.94,2.04,.13,96),new THREE.MeshStandardMaterial({color:0x26334d,metalness:.48,roughness:.3}));base.position.y=-.09;base.castShadow=true;base.receiveShadow=true;root.add(base);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.94,2.04,.13,96),new THREE.MeshStandardMaterial({color:0x26334d,metalness:0,roughness:1}));base.position.y=-.09;base.castShadow=true;base.receiveShadow=true;root.add(base);
   const pick=[],disposables=[];
   tiers.forEach(v=>{
    const h=.91,mid=v.y+h/2;
-   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(v.top,v.bottom,h,96,1,false),new THREE.MeshStandardMaterial({color:v.c,metalness:.2,roughness:.32}));
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(v.top,v.bottom,h,96,1,false),new THREE.MeshStandardMaterial({color:v.c,metalness:0,roughness:1}));
    mesh.position.y=mid;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stage=v.n;root.add(mesh);pick.push(mesh);
-   const edge=new THREE.Mesh(new THREE.TorusGeometry(v.bottom-.018,.016,8,96),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.25,roughness:.28,transparent:true,opacity:.32}));edge.rotation.x=Math.PI/2;edge.position.y=v.y+.012;root.add(edge);
-   const tex=makeText(v.label),radius=(v.bottom+v.top)/2+.018;
-   const labelHeight=Math.min(.42,v.bottom*.28),labelTop=v.bottom+(v.top-v.bottom)*.65,labelBottom=v.bottom+(v.top-v.bottom)*.35;
-   const label=new THREE.Mesh(new THREE.CylinderGeometry(labelTop+.012,labelBottom+.012,labelHeight,96,1,true,Math.PI/2-.72,1.44),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+   const edge=new THREE.Mesh(new THREE.TorusGeometry(v.bottom-.018,.016,8,96),new THREE.MeshStandardMaterial({color:0x26334d,metalness:0,roughness:1,transparent:true,opacity:.22}));edge.rotation.x=Math.PI/2;edge.position.y=v.y+.012;root.add(edge);
+   const tex=makeText(v.n,v.label),radius=(v.bottom+v.top)/2+.009;
+   const labelHeight=Math.min(.56,v.bottom*.34),labelTop=v.bottom+(v.top-v.bottom)*.72,labelBottom=v.bottom+(v.top-v.bottom)*.28;
+   const label=new THREE.Mesh(new THREE.CylinderGeometry(labelTop+.009,labelBottom+.009,labelHeight,96,1,true,-.72,1.44),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
    label.position.y=mid;root.add(label);disposables.push(tex);
   });
-  const tip=new THREE.Mesh(new THREE.SphereGeometry(.06,24,16),new THREE.MeshStandardMaterial({color:0xffe9a0,metalness:.25,roughness:.25,emissive:0x5a3c12,emissiveIntensity:.2}));tip.position.y=3.63;root.add(tip);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.06,24,16),new THREE.MeshStandardMaterial({color:0xfacc15,metalness:0,roughness:1}));tip.position.y=3.63;root.add(tip);
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
   function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   function click(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height*2-1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pick,false)[0];if(hit&&hit.object.userData.stage)window.selectStage(hit.object.userData.stage,admin)}
