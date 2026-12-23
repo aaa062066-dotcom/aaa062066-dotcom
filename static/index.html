@@ -83,6 +83,17 @@
     @media(prefers-reduced-motion:reduce){.analytics-pyramid .stage-tier{transition:none}}
     @media(max-width:430px){.analytics-pyramid{width:100%;margin:4px auto 12px}}
     @media(prefers-reduced-motion:reduce){.analytics-pyramid{animation:none}}
+
+.real-3d-pyramid{position:relative;width:min(100%,680px);height:clamp(390px,57vh,540px);aspect-ratio:auto;margin:0 auto 14px;overflow:visible;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 48%,#23486755,transparent 68%);filter:none;touch-action:pan-y}
+.real-3d-pyramid .pyramid-3d-canvas{display:block;width:100%;height:100%;outline:none;cursor:grab;touch-action:pan-y}
+.real-3d-pyramid .pyramid-3d-canvas:active{cursor:grabbing}
+.real-3d-pyramid .pyramid-3d-loading{position:absolute;inset:45% 0 auto;text-align:center;color:#b9d8eb;font-size:12px;pointer-events:none}
+.real-3d-pyramid .pyramid-3d-fallback{padding:10px;text-align:center;color:#ffdda0;font-size:12px}
+.real-3d-pyramid .pyramid-stage-shortcuts{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:-4px 0 8px}
+.real-3d-pyramid .pyramid-stage-shortcuts button{border:1px solid #5485a5;background:#16344c;color:#eaf7ff;border-radius:10px;padding:7px 10px;font-size:11px}
+.real-3d-pyramid .pyramid-stage-shortcuts button:active{background:#28658a}
+@media(max-width:430px){.real-3d-pyramid{height:clamp(350px,48vh,440px);margin:0 auto 8px}.real-3d-pyramid .pyramid-stage-shortcuts{gap:5px}.real-3d-pyramid .pyramid-stage-shortcuts button{padding:7px 8px;font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -114,9 +125,12 @@ async function refreshItems(){const d=await api('/api/bootstrap');state.items=(d
 async function boot(){if(bootStarted)return;bootStarted=true;if(!initData){goHome();toast('لم تصل بيانات جلسة تيليجرام. أعد فتح المنصة من زر البوت.');bootStarted=false;return}try{await refreshItems();if(state.isAdmin){document.getElementById('admin-nav').classList.remove('hidden')}goHome()}catch(e){console.error('UASE bootstrap failed:',e);goHome();toast('تعذر تحميل بيانات المنصة: '+e.message);bootStarted=false}}
 function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();mountStagePyramid();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
 function stagePyramidMarkup(admin=false){
- return `<div class="stage-pyramid reference-pyramid analytics-pyramid real-3d-pyramid" data-stage-pyramid="${admin?"admin":"home"}" aria-label="نموذج ثلاثي الأبعاد تفاعلي للمراحل الدراسية الأربع"><canvas class="pyramid-3d-canvasync function mountStagePyramid(){
+ return '<div class="stage-pyramid reference-pyramid analytics-pyramid real-3d-pyramid" data-stage-pyramid="'+(admin?'admin':'home')+'" aria-label="نموذج ثلاثي الأبعاد تفاعلي للمراحل الدراسية الأربع"><canvas class="pyramid-3d-canvas" role="img" aria-label="هرم ثلاثي الأبعاد. اسحب لتدويره وانقر على طبقة لاختيار المرحلة."></canvas><div class="pyramid-3d-loading" aria-live="polite">جارٍ تجهيز النموذج ثلاثي الأبعاد...</div><div class="pyramid-3d-fallback" hidden>تعذر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز. استخدم أزرار المراحل أدناه.</div><div class="pyramid-stage-shortcuts" aria-label="اختيار المرحلة"><button type="button" data-pyramid-stage="1">المرحلة الأولى</button><button type="button" data-pyramid-stage="2">المرحلة الثانية</button><button type="button" data-pyramid-stage="3">المرحلة الثالثة</button><button type="button" data-pyramid-stage="4">المرحلة الرابعة</button></div></div>';
+}
+async function mountStagePyramid(){
  const host=document.querySelector("[data-stage-pyramid].real-3d-pyramid");
  if(!host)return;
+ if(host._pyramidCleanup)host._pyramidCleanup();
  const admin=host.dataset.stagePyramid==="admin";
  const canvas=host.querySelector(".pyramid-3d-canvas");
  const loading=host.querySelector(".pyramid-3d-loading");
@@ -130,117 +144,62 @@ function stagePyramidMarkup(admin=false){
   catch(firstError){THREE=await import("https://unpkg.com/three@0.160.1/build/three.module.js")}
   if(!host.isConnected)return;
   const scene=new THREE.Scene();
-  scene.background=null;
   const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-  camera.position.set(6.8,4.6,9.2);
-  camera.lookAt(0,.05,0);
+  camera.position.set(6.8,4.6,9.2);camera.lookAt(0,.05,0);
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.18;
-  const world=new THREE.Group();
-  scene.add(world);
-  scene.add(new THREE.HemisphereLight(0xd9efff,0x263142,2.0));
-  const key=new THREE.DirectionalLight(0xffedc6,3.4);
-  key.position.set(-4,8,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+  const world=new THREE.Group();scene.add(world);
+  scene.add(new THREE.HemisphereLight(0xd9efff,0x263142,2));
+  const key=new THREE.DirectionalLight(0xffedc6,3.4);key.position.set(-4,8,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
   const rim=new THREE.DirectionalLight(0x70cfff,2.1);rim.position.set(5,4,-5);scene.add(rim);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(4.4,64),new THREE.MeshStandardMaterial({color:0x10263b,roughness:.88,metalness:.08}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-2.22;floor.receiveShadow=true;scene.add(floor);
-  const colors=[
-   {side:0x315f86,top:0x91b9d7,dark:0x193b59},
-   {side:0x94632d,top:0xf0c77c,dark:0x56391e},
-   {side:0x176b70,top:0x70c8b9,dark:0x10464e},
-   {side:0x547da0,top:0xc9e2f4,dark:0x29475f}
-  ];
+  const colors=[{side:0x315f86,top:0x91b9d7,dark:0x193b59},{side:0x94632d,top:0xf0c77c,dark:0x56391e},{side:0x176b70,top:0x70c8b9,dark:0x10464e},{side:0x547da0,top:0xc9e2f4,dark:0x29475f}];
   const meshes=[];
-  function labelSprite(text,y,z){
+  function labelSprite(label,y,z){
    const c=document.createElement("canvas");c.width=512;c.height=128;
-   const ctx=c.getContext("2d");ctx.clearRect(0,0,512,128);ctx.direction="rtl";ctx.textAlign="center";ctx.textBaseline="middle";
-   ctx.shadowColor="#061321";ctx.shadowBlur=12;ctx.fillStyle="#fff";ctx.font="bold 46px Tahoma, Arial, sans-serif";ctx.fillText(text,256,64);
+   const ctx=c.getContext("2d");ctx.direction="rtl";ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.shadowColor="#061321";ctx.shadowBlur=12;ctx.fillStyle="#fff";ctx.font="bold 46px Tahoma,Arial,sans-serif";ctx.fillText(label,256,64);
    const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
-   const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false});
-   const sprite=new THREE.Sprite(material);sprite.position.set(0,y,z);sprite.scale.set(1.75,.44,1);return sprite;
+   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false}));
+   sprite.position.set(0,y,z);sprite.scale.set(1.75,.44,1);world.add(sprite);
   }
   function addTier(stage,geometry,y,depth,label){
    const color=colors[stage-1];
-   const materials=[
-    new THREE.MeshStandardMaterial({color:color.side,roughness:.34,metalness:.18}),
-    new THREE.MeshStandardMaterial({color:color.top,roughness:.27,metalness:.2}),
-    new THREE.MeshStandardMaterial({color:color.dark,roughness:.42,metalness:.12})
-   ];
+   const materials=[new THREE.MeshStandardMaterial({color:color.side,roughness:.34,metalness:.18}),new THREE.MeshStandardMaterial({color:color.top,roughness:.27,metalness:.2}),new THREE.MeshStandardMaterial({color:color.dark,roughness:.42,metalness:.12})];
    const mesh=new THREE.Mesh(geometry,materials);mesh.position.y=y;mesh.rotation.y=Math.PI/4;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.stage=stage;world.add(mesh);meshes.push(mesh);
-   const sprite=labelSprite(label,y,depth);world.add(sprite);
+   labelSprite(label,y,depth);
   }
   addTier(1,new THREE.CylinderGeometry(1.88,2.28,1.02,4,1,false),-1.62,1.55,"المرحلة الأولى");
   addTier(2,new THREE.CylinderGeometry(1.34,1.79,1.02,4,1,false),-.53,1.18,"المرحلة الثانية");
   addTier(3,new THREE.CylinderGeometry(.80,1.25,1.02,4,1,false),.56,.78,"المرحلة الثالثة");
-  const apex=new THREE.Mesh(new THREE.ConeGeometry(.79,1.34,4,1,false),[
-   new THREE.MeshStandardMaterial({color:0x789fbe,roughness:.3,metalness:.2}),
-   new THREE.MeshStandardMaterial({color:0xd8ebf7,roughness:.25,metalness:.2}),
-   new THREE.MeshStandardMaterial({color:0x29475f,roughness:.4,metalness:.12})
-  ]);
-  apex.position.y=1.78;apex.rotation.y=Math.PI/4;apex.castShadow=true;apex.receiveShadow=true;apex.userData.stage=4;world.add(apex);meshes.push(apex);
-  world.add(labelSprite("المرحلة الرابعة",1.72,.59));
+  const apex=new THREE.Mesh(new THREE.ConeGeometry(.79,1.34,4,1,false),[new THREE.MeshStandardMaterial({color:0x789fbe,roughness:.3,metalness:.2}),new THREE.MeshStandardMaterial({color:0xd8ebf7,roughness:.25,metalness:.2}),new THREE.MeshStandardMaterial({color:0x29475f,roughness:.4,metalness:.12})]);
+  apex.position.y=1.78;apex.rotation.y=Math.PI/4;apex.castShadow=true;apex.receiveShadow=true;apex.userData.stage=4;world.add(apex);meshes.push(apex);labelSprite("المرحلة الرابعة",1.72,.59);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(2.55,.012,8,100),new THREE.MeshBasicMaterial({color:0x65caff,transparent:true,opacity:.32}));
   halo.rotation.x=Math.PI/2;halo.position.y=-2.18;world.add(halo);
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-  let down=null,dragging=false,rotationVelocity=0;
-  const resize=()=>{
-   const w=Math.max(280,host.clientWidth),h=Math.max(300,host.clientHeight);
-   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-  };
-  resize();
-  const observer=new ResizeObserver(resize);observer.observe(host);
+  let down=null,dragging=false,active=true,frame=0,enterFrame=0;
+  const resize=()=>{const w=Math.max(280,host.clientWidth),h=Math.max(300,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
+  resize();const observer=new ResizeObserver(resize);observer.observe(host);
   canvas.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,rotation:world.rotation.y};dragging=false;canvas.setPointerCapture?.(e.pointerId)});
   canvas.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>5)dragging=true;if(dragging){world.rotation.y=down.rotation+dx*.009;world.rotation.x=Math.max(-.18,Math.min(.18,dy*.0015))}});
   const finish=e=>{
    if(!down)return;
-   if(!dragging){
-    const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
-    raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(meshes,false)[0];if(hit)chooseStage(hit.object.userData.stage);
-   }
-   down=null;
+   if(!dragging){const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(meshes,false)[0];if(hit)chooseStage(hit.object.userData.stage)}
+   down=null;dragging=false;
   };
-  canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",()=>{down=null});
-  canvas.addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="4")chooseStage(Number(e.key))});
-  let frame=0,active=true;
-  const animate=()=>{
-   if(!active)return;frame=requestAnimationFrame(animate);
-   if(!dragging)world.rotation.y+=.0018;
-   renderer.render(scene,camera);
-  };
+  canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",()=>{down=null;dragging=false});
+  canvas.tabIndex=0;canvas.addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="4")chooseStage(Number(e.key))});
+  const animate=()=>{if(!active)return;frame=requestAnimationFrame(animate);if(!dragging)world.rotation.y+=.0015;renderer.render(scene,camera)};
   world.scale.setScalar(.001);animate();
   const begin=performance.now();
-  const enter=()=>{
-   if(!active)return;const t=Math.min(1,(performance.now()-begin)/850);const eased=1-Math.pow(1-t,3);world.scale.setScalar(eased);
-   if(t<1)requestAnimationFrame(enter);
-  };enter();
-  loading.hidden=true;canvas.tabIndex=0;canvas.setAttribute("aria-label","نموذج ثلاثي الأبعاد تفاعلي. اسحب لتدوير الهرم وانقر على إحدى طبقاته، أو استخدم الأرقام من 1 إلى 4.");
-  host._pyramidCleanup=()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())})};
- }catch(error){
-  console.error("3D pyramid initialization failed:",error);
-  loading.hidden=true;fallback.hidden=false;shortcuts.hidden=false;
- }
-}dmin);
-  };
-  host.addEventListener("click",activate,true);
-  host.addEventListener("keydown",event=>{
-   if(event.key!=="Enter"&&event.key!==" ")return;
-   const tier=event.target.closest&&event.target.closest(".stage-tier[data-stage]");
-   if(!tier)return;
-   activate({target:tier,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
-  },true);
-  host.querySelectorAll(".stage-tier[data-stage]").forEach(tier=>{
-   tier.setAttribute("role","button");
-   tier.setAttribute("tabindex","0");
-  });
- }catch(error){console.error("Stage pyramid failed:",error);host.innerHTML='<p class="hint">تعذر عرض الهرم حالياً. حدّث الصفحة للمحاولة مجدداً.</p>'}
+  const enter=()=>{if(!active)return;const t=Math.min(1,(performance.now()-begin)/850);world.scale.setScalar(1-Math.pow(1-t,3));if(t<1)enterFrame=requestAnimationFrame(enter)};enter();
+  loading.hidden=true;canvas.setAttribute("aria-label","نموذج ثلاثي الأبعاد تفاعلي. اسحب لتدوير الهرم وانقر على إحدى طبقاته، أو استخدم الأرقام من 1 إلى 4.");
+  host._pyramidCleanup=()=>{active=false;cancelAnimationFrame(frame);cancelAnimationFrame(enterFrame);observer.disconnect();renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})};
+ }catch(error){console.error("3D pyramid initialization failed:",error);loading.hidden=true;fallback.hidden=false}
 }
-
-
 function homeMarkup(){return `<div class="section-head"><h2>${T('home.heading','🎓 منصة نظم الطائرات بدون طيار · SELECT YOUR STAGE')}</h2><span>STUDY PATH</span></div><p class="hint" style="margin:0 2px 8px">${T('home.hint','اختر المرحلة الدراسية للدخول إلى المواد النظرية والمختبرات.')}</p>${stagePyramidMarkup(false)}<div class="footer">${T('home.footer','UASE · ENGINEERING EXCELLENCE IN AVIATION')}</div>`}
 function stageName(n){return T('stage.'+n,['🎓 المرحلة الأولى · STAGE 1','🎓 المرحلة الثانية · STAGE 2','🎓 المرحلة الثالثة · STAGE 3','🎓 المرحلة الرابعة · STAGE 4'][n-1]||'')}
 function stageItems(){return state.items.filter(x=>Number(x.stage||3)===state.stage)}
@@ -289,14 +248,3 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
 </body>
 </html>
 
-<style>
-.real-3d-pyramid{position:relative;width:min(100%,680px);height:clamp(390px,57vh,540px);aspect-ratio:auto;margin:0 auto 14px;overflow:visible;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 48%,#23486755,transparent 68%);filter:none;touch-action:pan-y}
-.real-3d-pyramid .pyramid-3d-canvas{display:block;width:100%;height:100%;outline:none;cursor:grab;touch-action:pan-y}
-.real-3d-pyramid .pyramid-3d-canvas:active{cursor:grabbing}
-.real-3d-pyramid .pyramid-3d-loading{position:absolute;inset:45% 0 auto;text-align:center;color:#b9d8eb;font-size:12px;pointer-events:none}
-.real-3d-pyramid .pyramid-3d-fallback{padding:10px;text-align:center;color:#ffdda0;font-size:12px}
-.real-3d-pyramid .pyramid-stage-shortcuts{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:-4px 0 8px}
-.real-3d-pyramid .pyramid-stage-shortcuts button{border:1px solid #5485a5;background:#16344c;color:#eaf7ff;border-radius:10px;padding:7px 10px;font-size:11px}
-.real-3d-pyramid .pyramid-stage-shortcuts button:active{background:#28658a}
-@media(max-width:430px){.real-3d-pyramid{height:clamp(350px,48vh,440px);margin:0 auto 8px}.real-3d-pyramid .pyramid-stage-shortcuts{gap:5px}.real-3d-pyramid .pyramid-stage-shortcuts button{padding:7px 8px;font-size:10px}}
-</style>
