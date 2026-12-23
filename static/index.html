@@ -77,10 +77,9 @@
     .analytics-pyramid{width:min(100%,740px);height:auto;aspect-ratio:4/3;margin:8px auto 18px;overflow:hidden;border-radius:14px;filter:drop-shadow(0 14px 22px #0007);animation:reference-pyramid-in .8s ease both}
     .analytics-pyramid .pyramid-svg-host,.analytics-pyramid svg{display:block;width:100%;height:100%;border-radius:14px}
     .analytics-pyramid .pyramid-svg-host{overflow:hidden}
-    .analytics-pyramid .stage-tier{cursor:pointer;outline:none;transform-box:fill-box;transform-origin:center;transition:filter .22s ease}
-    .analytics-pyramid .stage-tier:hover,.analytics-pyramid .stage-tier:focus{filter:brightness(1.18) drop-shadow(0 0 10px #8bdcff88)}
-    .analytics-pyramid .stage-tier:focus .tier-outline{stroke:#fff;stroke-width:8}
-    .analytics-pyramid .stage-tier:active{filter:brightness(1.28)}
+    .analytics-pyramid .stage-tier{cursor:pointer;outline:none;pointer-events:all;touch-action:manipulation}
+    .analytics-pyramid .stage-tier .tier-hit{pointer-events:all;cursor:pointer}
+    .analytics-pyramid .stage-tier:focus-visible .tier-faces{filter:brightness(1.2) drop-shadow(0 0 12px #8bdcffaa)}
     @media(prefers-reduced-motion:reduce){.analytics-pyramid .stage-tier{transition:none}}
     @media(max-width:430px){.analytics-pyramid{width:100%;margin:4px auto 12px}}
     @media(prefers-reduced-motion:reduce){.analytics-pyramid{animation:none}}
@@ -120,19 +119,31 @@ function stagePyramidMarkup(admin=false){
 async function mountStagePyramid(){
  const host=document.querySelector("[data-stage-pyramid] .pyramid-svg-host");
  if(!host)return;
+ const admin=host.closest("[data-stage-pyramid]").dataset.stagePyramid==="admin";
  try{
-  const response=await fetch("/static/analytics-pyramid.svg?v=4",{cache:"no-store"});
+  const response=await fetch("/static/analytics-pyramid.svg?v=5",{cache:"no-store"});
   if(!response.ok)throw new Error("تعذر تحميل الهرم");
   const markup=await response.text();
   if(!host.isConnected)return;
   host.innerHTML=markup;
-  const admin=host.closest("[data-stage-pyramid]").dataset.stagePyramid==="admin";
+  const activate=event=>{
+   const tier=event.target.closest&&event.target.closest(".stage-tier[data-stage]");
+   if(!tier||!host.contains(tier))return;
+   event.preventDefault();
+   event.stopPropagation();
+   const stage=Number(tier.getAttribute("data-stage"));
+   if(stage>=1&&stage<=4)selectStage(stage,admin);
+  };
+  host.addEventListener("click",activate,true);
+  host.addEventListener("keydown",event=>{
+   if(event.key!=="Enter"&&event.key!==" ")return;
+   const tier=event.target.closest&&event.target.closest(".stage-tier[data-stage]");
+   if(!tier)return;
+   activate({target:tier,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
+  },true);
   host.querySelectorAll(".stage-tier[data-stage]").forEach(tier=>{
-   const open=()=>selectStage(Number(tier.dataset.stage),admin);
-   tier.addEventListener("click",open);
-   tier.addEventListener("keydown",event=>{
-    if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}
-   });
+   tier.setAttribute("role","button");
+   tier.setAttribute("tabindex","0");
   });
  }catch(error){console.error("Stage pyramid failed:",error);host.innerHTML='<p class="hint">تعذر عرض الهرم حالياً. حدّث الصفحة للمحاولة مجدداً.</p>'}
 }
