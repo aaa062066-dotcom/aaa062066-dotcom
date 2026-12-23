@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+<title id="title">هرم التحليلات الأربعة</title><desc id="desc">هرم ثلاثي الأبعاد من أربع طبقات: تحليل توجيهي، تحليل تنبؤي، تحليل تشخيصي، تحليل وصفي</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071426"/><stop offset=".55" stop-color="#0b1c31"/><stop offset="1" stop-color="#101b32"/></linearGradient>
+ <linearGradient id="gold" x2=".9" y2="1"><stop stop-color="#fff0b8"/><stop offset=".5" stop-color="#e9c36d"/><stop offset="1" stop-color="#a8752e"/></linearGradient>
+ <linearGradient id="amber" x2="1" y2="1"><stop stop-color="#f7c66b"/><stop offset=".48" stop-color="#c58a37"/><stop offset="1" stop-color="#805323"/></linearGradient>
+ <linearGradient id="teal" x2="1" y2="1"><stop stop-color="#7bd4c4"/><stop offset=".5" stop-color="#389b91"/><stop offset="1" stop-color="#176b70"/></linearGradient>
+ <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#9ab9d7"/><stop offset=".52" stop-color="#557a9b"/><stop offset="1" stop-color="#294963"/></linearGradient>
+ <linearGradient id="side" x2="1" y2="1"><stop stop-color="#071a2b" stop-opacity=".05"/><stop offset="1" stop-color="#020b18" stop-opacity=".5"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="22"/></filter>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1200" height="900" rx="24" fill="url(#bg)"/>
+<g opacity=".14" stroke="#66819b" stroke-width="2"><path d="M0 180H1200M0 360H1200M0 540H1200M0 720H1200"/><path d="M200 0V900M400 0V900M600 0V900M800 0V900M1000 0V900"/></g>
+<ellipse cx="500" cy="792" rx="370" ry="48" fill="#000" opacity=".55" filter="url(#shadow)"/>
+<!-- base tier -->
+<g stroke="#d9eaff" stroke-width="4" stroke-linejoin="round">
+ <path d="M185 645 L520 530 L855 645 L520 770 Z" fill="url(#blue)"/>
+ <path d="M185 645 L520 770 L520 850 L135 720 Z" fill="#41617d"/>
+ <path d="M520 770 L855 645 L930 720 L520 850 Z" fill="#213e59"/>
+ <path d="M185 645 L520 770 L855 645" fill="none" stroke="#e4f3ff" stroke-width="6"/>
+</g>
+<!-- diagnostic -->
+<g stroke="#e1fff8" stroke-width="4" stroke-linejoin="round">
+ <path d="M265 495 L520 405 L775 495 L520 590 Z" fill="url(#teal)"/>
+ <path d="M265 495 L520 590 L520 770 L185 645 Z" fill="#338b85"/>
+ <path d="M520 590 L775 495 L855 645 L520 770 Z" fill="#17636b"/>
+ <path d="M265 495 L520 590 L775 495" fill="none" stroke="#e6fff9" stroke-width="6"/>
+</g>
+<!-- predictive -->
+<g stroke="#fff0d2" stroke-width="4" stroke-linejoin="round">
+ <path d="M350 335 L520 270 L690 335 L520 405 Z" fill="url(#amber)"/>
+ <path d="M350 335 L520 405 L520 590 L265 495 Z" fill="#bd8537"/>
+ <path d="M520 405 L690 335 L775 495 L520 590 Z" fill="#805523"/>
+ <path d="M350 335 L520 405 L690 335" fill="none" stroke="#fff4df" stroke-width="6"/>
+</g>
+<!-- top -->
+<g stroke="#fff8df" stroke-width="4" stroke-linejoin="round">
+ <path d="M430 225 L520 145 L610 225 L520 270 Z" fill="url(#gold)"/>
+ <path d="M430 225 L520 270 L520 405 L350 335 Z" fill="#d4a94e"/>
+ <path d="M520 270 L610 225 L690 335 L520 405 Z" fill="#9b6e31"/>
+ <path d="M430 225 L520 270 L610 225" fill="none" stroke="#fff9e8" stroke-width="6"/>
+</g>
+<!-- callouts -->
+<g font-family="Tahoma, Arial, sans-serif" font-weight="700" text-anchor="middle">
+ <g stroke="#f8e6b7" stroke-width="3" fill="none"><path d="M570 215H790"/><path d="M675 375H850"/><path d="M735 535H900"/><path d="M800 690H955"/></g>
+ <g fill="#fff" stroke="#f8e6b7" stroke-width="2"><circle cx="570" cy="215" r="7"/><circle cx="675" cy="375" r="7"/><circle cx="735" cy="535" r="7"/><circle cx="800" cy="690" r="7"/></g>
+ <g><rect x="790" y="170" width="340" height="90" rx="28" fill="#6e6047" stroke="#f4dfad" stroke-width="3"/><text x="960" y="229" font-size="34" fill="#fff">تحليل توجيهي</text></g>
+ <g><rect x="850" y="330" width="280" height="90" rx="28" fill="#6b5435" stroke="#f4c779" stroke-width="3"/><text x="990" y="389" font-size="34" fill="#fff">تحليل تنبؤي</text></g>
+ <g><rect x="900" y="490" width="300" height="90" rx="28" fill="#286f70" stroke="#9de5d9" stroke-width="3"/><text x="1050" y="549" font-size="34" fill="#fff">تحليل تشخيصي</text></g>
+ <g><rect x="955" y="645" width="245" height="90" rx="28" fill="#3c5872" stroke="#b5d1e9" stroke-width="3"/><text x="1077" y="704" font-size="34" fill="#fff">تحليل وصفي</text></g>
+</g>
+</svg>

@@ -74,7 +74,7 @@
     @media(max-width:430px){.stage-pyramid.reference-pyramid{width:100%;margin:3px auto 12px}.reference-pyramid .callout-text{font-size:16px}.reference-pyramid .tier-number{font-size:10px}}
     @media(prefers-reduced-motion:reduce){.stage-pyramid.reference-pyramid,.reference-pyramid .pyramid-tier{animation:none;transition:none}}
 
-    .analytics-pyramid{width:min(100%,640px);height:auto;aspect-ratio:4/3;margin:8px auto 18px;overflow:hidden;border-radius:14px;filter:drop-shadow(0 14px 22px #0007);animation:reference-pyramid-in .8s ease both}
+    .analytics-pyramid{width:min(100%,740px);height:auto;aspect-ratio:4/3;margin:8px auto 18px;overflow:hidden;border-radius:14px;filter:drop-shadow(0 14px 22px #0007);animation:reference-pyramid-in .8s ease both}
     .analytics-pyramid img{display:block;width:100%;height:100%;object-fit:contain;border-radius:14px}
     @media(max-width:430px){.analytics-pyramid{width:100%;margin:4px auto 12px}}
     @media(prefers-reduced-motion:reduce){.analytics-pyramid{animation:none}}
@@ -110,7 +110,7 @@ async function boot(){if(bootStarted)return;bootStarted=true;if(!initData){goHom
 function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();mountStagePyramid();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
 function stagePyramidMarkup(admin=false){
  const labels="تحليل وصفي، تحليل شخصي، تحليل تنبؤي، تحليل توجيهي";
- return `<div class="stage-pyramid reference-pyramid analytics-pyramid" data-stage-pyramid="${admin?"admin":"home"}" role="img" aria-label="هرم التحليلات الأربعة: ${labels}"><img src="/static/analytics-pyramid.webp" alt="هرم التحليلات الأربعة: ${labels}" loading="eager" decoding="async"></div>`;
+ return `<div class="stage-pyramid reference-pyramid analytics-pyramid" data-stage-pyramid="${admin?"admin":"home"}" role="img" aria-label="هرم التحليلات الأربعة: ${labels}"><img src="/static/analytics-pyramid.svg?v=3" alt="هرم التحليلات الأربعة: ${labels}" loading="eager" decoding="async"></div>`;
 }
 function mountStagePyramid(){/* The analytics pyramid is a static, responsive reference image. */}
 
