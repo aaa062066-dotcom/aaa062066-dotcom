@@ -73,6 +73,11 @@
     @keyframes reference-tier-in{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
     @media(max-width:430px){.stage-pyramid.reference-pyramid{width:100%;margin:3px auto 12px}.reference-pyramid .callout-text{font-size:16px}.reference-pyramid .tier-number{font-size:10px}}
     @media(prefers-reduced-motion:reduce){.stage-pyramid.reference-pyramid,.reference-pyramid .pyramid-tier{animation:none;transition:none}}
+
+    .analytics-pyramid{width:min(100%,640px);height:auto;aspect-ratio:4/3;margin:8px auto 18px;overflow:hidden;border-radius:14px;filter:drop-shadow(0 14px 22px #0007);animation:reference-pyramid-in .8s ease both}
+    .analytics-pyramid img{display:block;width:100%;height:100%;object-fit:contain;border-radius:14px}
+    @media(max-width:430px){.analytics-pyramid{width:100%;margin:4px auto 12px}}
+    @media(prefers-reduced-motion:reduce){.analytics-pyramid{animation:none}}
 </style>
 </head>
 <body>
@@ -104,69 +109,11 @@ async function refreshItems(){const d=await api('/api/bootstrap');state.items=(d
 async function boot(){if(bootStarted)return;bootStarted=true;if(!initData){goHome();toast('لم تصل بيانات جلسة تيليجرام. أعد فتح المنصة من زر البوت.');bootStarted=false;return}try{await refreshItems();if(state.isAdmin){document.getElementById('admin-nav').classList.remove('hidden')}goHome()}catch(e){console.error('UASE bootstrap failed:',e);goHome();toast('تعذر تحميل بيانات المنصة: '+e.message);bootStarted=false}}
 function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();mountStagePyramid();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
 function stagePyramidMarkup(admin=false){
- const mode=!!admin;
- const labels={1:"المرحلة الأولى",2:"المرحلة الثانية",3:"المرحلة الثالثة",4:"المرحلة الرابعة"};
- const tier=(n,topW,bottomW,y,h,front,light,side)=>{
-   const cx=230,depth=34,topY=y+depth,bottomY=y+h+depth;
-   const tl=cx-topW,tr=cx+topW,bl=cx-bottomW,br=cx+bottomW;
-   const delay=(4-n)*.13,labelY=y+h*.52+depth,dotX=Math.min(390,br-10);
-   const backLeft=tl-3,backRight=tr+3,frontCenterY=y+depth*2;
-   if(n===4){
-     const apexY=y-18,baseY=bottomY,peakLeft=cx-78,peakRight=cx+78,peakFrontY=y+depth*2;
-     return `<g class="pyramid-tier pyramid-apex" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
-       <polygon class="tier-under-shadow" points="${peakLeft},${baseY+3} ${cx},${baseY+3} ${peakRight},${baseY+3}"/>
-       <polygon class="apex-left-face" points="${cx},${apexY} ${peakLeft},${baseY} ${cx},${baseY} ${cx},${peakFrontY}"/>
-       <polygon class="apex-right-face" points="${cx},${apexY} ${peakRight},${baseY} ${cx},${baseY} ${cx},${peakFrontY}"/>
-       <polygon class="apex-front-left" points="${cx},${peakFrontY} ${peakLeft},${baseY} ${cx},${baseY}"/>
-       <polygon class="apex-front-right" points="${cx},${peakFrontY} ${peakRight},${baseY} ${cx},${baseY}"/>
-       <path class="tier-outline" d="M ${cx} ${apexY} L ${peakRight} ${baseY} L ${cx} ${baseY} L ${peakLeft} ${baseY} Z"/>
-       <path class="tier-top-highlight" d="M ${cx} ${apexY} L ${peakLeft} ${baseY} M ${cx} ${apexY} L ${peakRight} ${baseY}"/>
-       <path class="tier-seam" d="M ${cx} ${apexY} L ${cx} ${baseY}"/>
-       <circle class="callout-dot" cx="${dotX}" cy="${labelY}" r="4.5"/>
-       <path class="callout-line" d="M ${dotX} ${labelY} H 426"/>
-       <rect class="callout-box" x="426" y="${labelY-23}" width="190" height="46" rx="16"/>
-       <text class="callout-text" x="521" y="${labelY+7}" text-anchor="middle">${labels[n]}</text>
-       <text class="tier-number" x="230" y="${labelY+4}" text-anchor="middle">STAGE 04</text>
-     </g>`;
-   }
-   return `<g class="pyramid-tier" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
-     <polygon class="tier-under-shadow" points="${tl},${topY+3} ${cx},${frontCenterY+3} ${tr},${topY+3} ${br},${bottomY+3} ${cx},${bottomY+3} ${bl},${bottomY+3}"/>
-     <polygon class="tier-top" points="${tl},${topY} ${cx},${y} ${tr},${topY} ${cx},${frontCenterY}" fill="${light}"/>
-     <polygon class="tier-front" points="${tl},${topY} ${cx},${frontCenterY} ${cx},${bottomY} ${bl},${bottomY}" fill="${front}"/>
-     <polygon class="tier-front-right" points="${cx},${frontCenterY} ${tr},${topY} ${br},${bottomY} ${cx},${bottomY}" fill="${front}"/>
-     <path class="tier-gloss" d="M ${tl} ${topY} L ${cx} ${frontCenterY} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
-     <path class="tier-right-gloss" d="M ${cx} ${frontCenterY} L ${tr} ${topY} L ${br} ${bottomY} L ${cx} ${bottomY} Z"/>
-     <path class="tier-top-highlight" d="M ${tl} ${topY} L ${cx} ${y} L ${tr} ${topY}"/>
-     <path class="tier-seam" d="M ${cx} ${frontCenterY} L ${cx} ${bottomY}"/>
-     <path class="tier-outline" d="M ${tl} ${topY} L ${cx} ${y} L ${tr} ${topY} L ${br} ${bottomY} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
-     <path class="tier-bevel" d="M ${tl} ${topY} L ${cx} ${frontCenterY} L ${tr} ${topY} M ${bl} ${bottomY} L ${cx} ${bottomY} L ${br} ${bottomY}"/>
-     <circle class="callout-dot" cx="${dotX}" cy="${labelY}" r="4.5"/>
-     <path class="callout-line" d="M ${dotX} ${labelY} H 426"/>
-     <rect class="callout-box" x="426" y="${labelY-23}" width="190" height="46" rx="16"/>
-     <text class="callout-text" x="521" y="${labelY+7}" text-anchor="middle">${labels[n]}</text>
-     <text class="tier-number" x="230" y="${labelY+4}" text-anchor="middle">STAGE 0${n}</text>
-   </g>`;
-
- };
- return `<div class="stage-pyramid reference-pyramid" data-stage-pyramid="${mode?"admin":"home"}" role="group" aria-label="هرم المراحل الدراسية الأربع">
- <svg viewBox="0 0 640 510" role="img" aria-label="هرم ثلاثي الأبعاد بأربع طبقات منفصلة مع أسماء المراحل">
- <defs>
-  <linearGradient id="pyr-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7895b2"/><stop offset=".55" stop-color="#4e6c88"/><stop offset="1" stop-color="#304b67"/></linearGradient>
-  <linearGradient id="pyr-teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7bd6c4"/><stop offset=".55" stop-color="#39a997"/><stop offset="1" stop-color="#176e6b"/></linearGradient>
-  <linearGradient id="pyr-amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6c46b"/><stop offset=".55" stop-color="#c58a36"/><stop offset="1" stop-color="#87501f"/></linearGradient>
-  <linearGradient id="pyr-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5c7"/><stop offset=".55" stop-color="#e8c46a"/><stop offset="1" stop-color="#a77b2e"/></linearGradient>
-  <linearGradient id="pyr-glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#061321" stop-opacity=".18"/></linearGradient>
-  <filter id="pyr-shadow" x="-30%" y="-30%" width="170%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
- </defs>
- <ellipse cx="235" cy="478" rx="220" ry="17" fill="#000" opacity=".34" filter="url(#pyr-shadow)"/>
- ${tier(1,168,215,312,82,"url(#pyr-blue)","#b1c8df","#304b67")}
- ${tier(2,122,169,212,82,"url(#pyr-teal)","#9ae7d7","#176b68")}
- ${tier(3,78,122,112,82,"url(#pyr-amber)","#f9d28a","#89501e")}
- ${tier(4,34,72,12,78,"url(#pyr-gold)","#fff3bd","#a77b2e")}
- </svg></div>`;
+ const labels="تحليل وصفي، تحليل شخصي، تحليل تنبؤي، تحليل توجيهي";
+ return `<div class="stage-pyramid reference-pyramid analytics-pyramid" data-stage-pyramid="${admin?"admin":"home"}" role="img" aria-label="هرم التحليلات الأربعة: ${labels}"><img src="/static/analytics-pyramid.webp" alt="هرم التحليلات الأربعة: ${labels}" loading="eager" decoding="async"></div>`;
 }
-function selectStageFromPyramid(event,admin){const tier=event.target.closest(".pyramid-tier");if(tier)return;}
-function mountStagePyramid(){const host=document.querySelector("[data-stage-pyramid]");if(!host)return;const admin=host.dataset.stagePyramid==="admin";const run=()=>{if(typeof window.createUasePyramid==="function")window.createUasePyramid(host,admin)};if(typeof window.createUasePyramid==="function")run();else window.addEventListener("uase-three-ready",run,{once:true})}
+function mountStagePyramid(){/* The analytics pyramid is a static, responsive reference image. */}
+
 
 function homeMarkup(){return `<div class="section-head"><h2>${T('home.heading','🎓 منصة نظم الطائرات بدون طيار · SELECT YOUR STAGE')}</h2><span>STUDY PATH</span></div><p class="hint" style="margin:0 2px 8px">${T('home.hint','اختر المرحلة الدراسية للدخول إلى المواد النظرية والمختبرات.')}</p>${stagePyramidMarkup(false)}<div class="footer">${T('home.footer','UASE · ENGINEERING EXCELLENCE IN AVIATION')}</div>`}
 function stageName(n){return T('stage.'+n,['🎓 المرحلة الأولى · STAGE 1','🎓 المرحلة الثانية · STAGE 2','🎓 المرحلة الثالثة · STAGE 3','🎓 المرحلة الرابعة · STAGE 4'][n-1]||'')}
