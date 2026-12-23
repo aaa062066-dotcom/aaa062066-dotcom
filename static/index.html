@@ -106,12 +106,12 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
  catch(e){try{THREE=await import("https://unpkg.com/three@0.170.0/build/three.module.js")}catch(e2){window.createUasePyramid=function(host){const l=host.querySelector(".pyramid-loading");if(l){l.className="pyramid-fallback";l.textContent="تعذّر تحميل محرك العرض ثلاثي الأبعاد. تحقق من الإنترنت وأعد فتح المنصة."}};window.dispatchEvent(new Event("uase-three-ready"));return}}
  const active=new WeakMap();
  const tiers=[
-  {n:1,c:0x64748b,label:"المرحلة الأولى",bottom:2.02,top:1.53,y:0.00},
-  {n:2,c:0x38bdf8,label:"المرحلة الثانية",bottom:1.56,top:1.04,y:0.90},
-  {n:3,c:0x84cc16,label:"المرحلة الثالثة",bottom:1.07,top:0.55,y:1.80},
-  {n:4,c:0xfacc15,label:"المرحلة الرابعة",bottom:0.58,top:0.015,y:2.70}
+  {n:1,c:0x64748b,label:"Stage 1",bottom:2.02,top:1.53,y:0.00},
+  {n:2,c:0x38bdf8,label:"Stage 2",bottom:1.56,top:1.04,y:0.90},
+  {n:3,c:0x84cc16,label:"Stage 3",bottom:1.07,top:0.55,y:1.80},
+  {n:4,c:0xfacc15,label:"Stage 4",bottom:0.58,top:0.015,y:2.70}
  ];
- function makeText(number,label){const c=document.createElement("canvas");c.width=1536;c.height=640;const x=c.getContext("2d");x.clearRect(0,0,1536,640);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.textRendering="optimizeLegibility";x.shadowColor="rgba(0,0,0,.38)";x.shadowBlur=7;x.shadowOffsetY=4;x.fillStyle="#ffffff";x.lineWidth=6;x.strokeStyle="rgba(12,22,42,.42)";x.font="900 190px Tahoma,Arial,sans-serif";x.strokeText(String(number),768,145,1450);x.fillText(String(number),768,145,1450);const parts=String(label).split(/\\s+/);const first=parts.shift()||"";const second=parts.join(" ");x.shadowBlur=5;x.shadowOffsetY=3;x.font="900 100px Tahoma,Arial,sans-serif";x.strokeText(first,768,385,1450);x.fillText(first,768,385,1450);x.font="900 104px Tahoma,Arial,sans-serif";x.strokeText(second,768,525,1450);x.fillText(second,768,525,1450);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ function makeText(number,label){const c=document.createElement("canvas");c.width=1536;c.height=640;const x=c.getContext("2d");x.clearRect(0,0,1536,640);x.textAlign="center";x.textBaseline="middle";x.direction="ltr";x.textRendering="optimizeLegibility";x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=7;x.shadowOffsetY=4;x.fillStyle="#ffffff";x.lineWidth=7;x.strokeStyle="rgba(12,22,42,.48)";x.font="900 190px Arial,Tahoma,sans-serif";x.strokeText(String(label),768,320,1460);x.fillText(String(label),768,320,1460);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
  function makeCurvedLabel(tex,bottom,top,tierHeight,labelHeight){const positions=[],uvs=[],indices=[],segments=72,rows=14,angle=1.28;for(let j=0;j<=rows;j++){const v=j/rows,localY=-labelHeight/2+v*labelHeight,ratio=(localY+tierHeight/2)/tierHeight,radius=bottom+(top-bottom)*ratio;for(let i=0;i<=segments;i++){const u=i/segments,a=-angle+u*angle*2;positions.push(Math.sin(a)*radius,localY,Math.cos(a)*radius+.045);uvs.push(u,v)}}for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g}
  window.createUasePyramid=function(host,admin){
   if(active.has(host)){active.get(host)();active.delete(host)}
