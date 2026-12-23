@@ -123,7 +123,7 @@ async function refreshItems(){const d=await api('/api/bootstrap');state.items=(d
 async function boot(){if(bootStarted)return;bootStarted=true;if(!initData){goHome();toast('لم تصل بيانات جلسة تيليجرام. أعد فتح المنصة من زر البوت.');bootStarted=false;return}try{await refreshItems();if(state.isAdmin){document.getElementById('admin-nav').classList.remove('hidden')}goHome()}catch(e){console.error('UASE bootstrap failed:',e);goHome();toast('تعذر تحميل بيانات المنصة: '+e.message);bootStarted=false}}
 function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();mountStagePyramid();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
 function stagePyramidMarkup(admin=false){
- return '<div class="stage-pyramid reference-pyramid analytics-pyramid real-3d-pyramid" data-stage-pyramid="'+(admin?'admin':'home')+'" aria-label="نموذج ثلاثي الأبعاد تفاعلي للمراحل الدراسية الأربع"><canvas class="pyramid-3d-canvas" role="img" aria-label="هرم ثلاثي الأبعاد. اسحب لتدويره وانقر على طبقة لاختيار المرحلة."></canvas><div class="pyramid-3d-loading" aria-live="polite">جارٍ تجهيز النموذج ثلاثي الأبعاد...</div><div class="pyramid-3d-fallback" hidden>تعذر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز.</div></div>';
+ return '<div class="stage-pyramid reference-pyramid analytics-pyramid real-3d-pyramid" data-stage-pyramid="'+(admin?'admin':'home')+'" aria-label="نموذج ثلاثي الأبعاد تفاعلي للمراحل الدراسية الأربع"><canvas class="pyramid-3d-canvas" role="img" aria-label="هرم ثلاثي الأبعاد. انقر على طبقة لاختيار المرحلة."></canvas><div class="pyramid-3d-loading" aria-live="polite">جارٍ تجهيز النموذج ثلاثي الأبعاد...</div><div class="pyramid-3d-fallback" hidden>تعذر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز.</div></div>';
 }
 async function mountStagePyramid(){
  const host=document.querySelector("[data-stage-pyramid].real-3d-pyramid");
@@ -141,7 +141,7 @@ async function mountStagePyramid(){
   if(!host.isConnected)return;
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-  camera.position.set(6.8,4.6,9.2);camera.lookAt(0,.05,0);
+  camera.position.set(0,2.5,14);camera.lookAt(0,.05,0);
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -174,19 +174,13 @@ async function mountStagePyramid(){
   const apex=new THREE.Mesh(new THREE.ConeGeometry(.79,1.34,4,1,false),[new THREE.MeshStandardMaterial({color:0x789fbe,roughness:.3,metalness:.2}),new THREE.MeshStandardMaterial({color:0xd8ebf7,roughness:.25,metalness:.2}),new THREE.MeshStandardMaterial({color:0x29475f,roughness:.4,metalness:.12})]);
   apex.position.y=1.78;apex.rotation.y=Math.PI/4;apex.castShadow=true;apex.receiveShadow=true;apex.userData.stage=4;world.add(apex);meshes.push(apex);labelSprite("المرحلة الرابعة",1.72,.59);
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-  let down=null,dragging=false,active=true,frame=0,enterFrame=0;
+  let active=true,frame=0,enterFrame=0;
   const resize=()=>{const w=Math.max(280,host.clientWidth),h=Math.max(300,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
   resize();const observer=new ResizeObserver(resize);observer.observe(host);
-  canvas.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,rotation:world.rotation.y};dragging=false;canvas.setPointerCapture?.(e.pointerId)});
-  canvas.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>5)dragging=true;if(dragging){world.rotation.y=down.rotation+dx*.009;world.rotation.x=Math.max(-.18,Math.min(.18,dy*.0015))}});
-  const finish=e=>{
-   if(!down)return;
-   if(!dragging){const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(meshes,false)[0];if(hit)chooseStage(hit.object.userData.stage)}
-   down=null;dragging=false;
-  };
-  canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",()=>{down=null;dragging=false});
+  const chooseAt=e=>{const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(meshes,false)[0];if(hit)chooseStage(hit.object.userData.stage)};
+  canvas.addEventListener("click",chooseAt);
   canvas.tabIndex=0;canvas.addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="4")chooseStage(Number(e.key))});
-  const animate=()=>{if(!active)return;frame=requestAnimationFrame(animate);if(!dragging)world.rotation.y+=.0015;renderer.render(scene,camera)};
+  const animate=()=>{if(!active)return;frame=requestAnimationFrame(animate);renderer.render(scene,camera)};
   world.scale.set(1.12*1.02,1.02,1.02);world.position.x=5.2;animate();
   const begin=performance.now();
   const enter=()=>{if(!active)return;const t=Math.min(1,(performance.now()-begin)/1100);const eased=1-Math.pow(1-t,3);const scale=1.02+.10*eased;world.scale.set(1.12*scale,scale,scale);world.position.x=5.2*(1-eased);if(t<1)enterFrame=requestAnimationFrame(enter)};enter();
