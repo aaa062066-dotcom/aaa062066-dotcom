@@ -53,6 +53,11 @@
     .reference-pyramid .tier-front-right{filter:brightness(.83) drop-shadow(0 4px 5px #06132166)}
     .reference-pyramid .tier-side{filter:brightness(.72)}
     .reference-pyramid .tier-under-shadow{fill:#061321;opacity:.48;filter:blur(3px)}
+    .reference-pyramid .pyramid-apex .apex-left-face{fill:#f3d98e;stroke:#fff8df;stroke-width:2.5;stroke-linejoin:round;filter:brightness(1.08)}
+    .reference-pyramid .pyramid-apex .apex-right-face{fill:#c99d48;stroke:#fff8df;stroke-width:2.5;stroke-linejoin:round;filter:brightness(.91)}
+    .reference-pyramid .pyramid-apex .apex-side-face{fill:#a77b2e;stroke:#fff1c4;stroke-width:2}
+    .reference-pyramid .pyramid-apex .apex-front-left{fill:#f5d98a;stroke:#fff7dc;stroke-width:2.5}
+    .reference-pyramid .pyramid-apex .apex-front-right{fill:#d9b45d;stroke:#fff7dc;stroke-width:2.5}
     .reference-pyramid .tier-gloss{fill:url(#pyr-glass);pointer-events:none}
     .reference-pyramid .tier-right-gloss{fill:#fff;opacity:.07;pointer-events:none}
     .reference-pyramid .tier-top-highlight{fill:none;stroke:#fff8e4;stroke-width:2.3;stroke-linecap:round;opacity:.95;pointer-events:none}
@@ -107,6 +112,25 @@ function stagePyramidMarkup(admin=false){
    const tl=cx-topW,tr=cx+topW,bl=cx-bottomW,br=cx+bottomW;
    const delay=(4-n)*.13,labelY=y+h*.52+depth,dotX=Math.min(390,br-10);
    const backLeft=tl-3,backRight=tr+3,frontCenterY=y+depth*2;
+   if(n===4){
+     const apexY=y-10,baseY=bottomY,peakLeft=cx-72,peakRight=cx+72,peakFrontY=y+depth*2;
+     return `<g class="pyramid-tier pyramid-apex" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
+       <polygon class="tier-under-shadow" points="${peakLeft},${baseY+3} ${cx},${baseY+3} ${peakRight},${baseY+3}"/>
+       <polygon class="apex-left-face" points="${cx},${apexY} ${peakLeft},${baseY} ${cx},${baseY} ${cx},${peakFrontY}"/>
+       <polygon class="apex-right-face" points="${cx},${apexY} ${peakRight},${baseY} ${cx},${baseY} ${cx},${peakFrontY}"/>
+       <polygon class="apex-side-face" points="${cx},${apexY} ${peakRight},${baseY} ${peakRight+20},${y+depth/2} ${cx+20},${y+depth/2}"/>
+       <polygon class="apex-front-left" points="${cx},${peakFrontY} ${peakLeft},${baseY} ${cx},${baseY}"/>
+       <polygon class="apex-front-right" points="${cx},${peakFrontY} ${peakRight},${baseY} ${cx},${baseY}"/>
+       <path class="tier-outline" d="M ${cx} ${apexY} L ${peakRight} ${baseY} L ${cx} ${baseY} L ${peakLeft} ${baseY} Z"/>
+       <path class="tier-top-highlight" d="M ${cx} ${apexY} L ${peakLeft} ${baseY} M ${cx} ${apexY} L ${peakRight} ${baseY}"/>
+       <path class="tier-seam" d="M ${cx} ${apexY} L ${cx} ${baseY}"/>
+       <circle class="callout-dot" cx="${dotX}" cy="${labelY}" r="4.5"/>
+       <path class="callout-line" d="M ${dotX} ${labelY} H 426"/>
+       <rect class="callout-box" x="426" y="${labelY-23}" width="190" height="46" rx="16"/>
+       <text class="callout-text" x="521" y="${labelY+7}" text-anchor="middle">${labels[n]}</text>
+       <text class="tier-number" x="230" y="${labelY+4}" text-anchor="middle">STAGE 04</text>
+     </g>`;
+   }
    return `<g class="pyramid-tier" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
      <polygon class="tier-under-shadow" points="${tl},${topY+3} ${cx},${frontCenterY+3} ${tr},${topY+3} ${br},${bottomY+3} ${cx},${bottomY+3} ${bl},${bottomY+3}"/>
      <polygon class="tier-top" points="${tl},${topY} ${cx},${y} ${tr},${topY} ${cx},${frontCenterY}" fill="${light}"/>
