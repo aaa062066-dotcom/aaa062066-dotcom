@@ -106,28 +106,28 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
  catch(e){try{THREE=await import("https://unpkg.com/three@0.170.0/build/three.module.js")}catch(e2){window.createUasePyramid=function(host){const l=host.querySelector(".pyramid-loading");if(l){l.className="pyramid-fallback";l.textContent="تعذّر تحميل محرك العرض ثلاثي الأبعاد. تحقق من الإنترنت وأعد فتح المنصة."}};window.dispatchEvent(new Event("uase-three-ready"));return}}
  const active=new WeakMap();
  const tiers=[
-  {n:1,c:0x64748b,label:"المرحلة الأولى",bottom:2.02,top:1.52,y:0.00},
-  {n:2,c:0x38bdf8,label:"المرحلة الثانية",bottom:1.52,top:1.02,y:0.92},
-  {n:3,c:0x84cc16,label:"المرحلة الثالثة",bottom:1.02,top:0.52,y:1.84},
-  {n:4,c:0xfacc15,label:"المرحلة الرابعة",bottom:0.52,top:0.015,y:2.76}
+  {n:1,c:0x64748b,label:"المرحلة الأولى",bottom:2.02,top:1.53,y:0.00},
+  {n:2,c:0x38bdf8,label:"المرحلة الثانية",bottom:1.56,top:1.04,y:0.90},
+  {n:3,c:0x84cc16,label:"المرحلة الثالثة",bottom:1.07,top:0.55,y:1.80},
+  {n:4,c:0xfacc15,label:"المرحلة الرابعة",bottom:0.58,top:0.015,y:2.70}
  ];
- function makeText(number,label){const c=document.createElement("canvas");c.width=2048;c.height=440;const x=c.getContext("2d");x.clearRect(0,0,2048,440);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.shadowColor="rgba(0,0,0,.32)";x.shadowBlur=5;x.shadowOffsetY=4;x.fillStyle="#ffffff";x.font="900 236px Arial,Tahoma,sans-serif";x.lineWidth=5;x.strokeStyle="rgba(12,22,42,.34)";x.strokeText(String(number),1024,142,1940);x.fillText(String(number),1024,142,1940);x.shadowBlur=4;x.shadowOffsetY=2;x.font="900 126px Tahoma,Arial,sans-serif";x.strokeText(label,1024,340,1940);x.fillText(label,1024,340,1940);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
- function makeCurvedLabel(tex,bottom,top,tierHeight,labelHeight){const positions=[],uvs=[],indices=[],segments=64,rows=12,angle=1.12;for(let j=0;j<=rows;j++){const v=j/rows,localY=-labelHeight/2+v*labelHeight,ratio=(localY+tierHeight/2)/tierHeight,radius=bottom+(top-bottom)*ratio;for(let i=0;i<=segments;i++){const u=i/segments,a=-angle+u*angle*2;positions.push(Math.sin(a)*radius,localY,Math.cos(a)*radius+.035);uvs.push(u,1-v)}}for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g}
+ function makeText(number,label){const c=document.createElement("canvas");c.width=2048;c.height=440;const x=c.getContext("2d");x.clearRect(0,0,2048,440);x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.textRendering="optimizeLegibility";x.shadowColor="rgba(0,0,0,.32)";x.shadowBlur=5;x.shadowOffsetY=4;x.fillStyle="#ffffff";x.font="900 220px Tahoma,Arial,sans-serif";x.lineWidth=5;x.strokeStyle="rgba(12,22,42,.34)";x.strokeText(String(number),1024,142,1940);x.fillText(String(number),1024,142,1940);x.shadowBlur=4;x.shadowOffsetY=2;x.font="900 112px Tahoma,Arial,sans-serif";x.strokeText(label,1024,340,1940);x.fillText(label,1024,340,1940);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ function makeCurvedLabel(tex,bottom,top,tierHeight,labelHeight){const positions=[],uvs=[],indices=[],segments=64,rows=12,angle=1.12;for(let j=0;j<=rows;j++){const v=j/rows,localY=-labelHeight/2+v*labelHeight,ratio=(localY+tierHeight/2)/tierHeight,radius=bottom+(top-bottom)*ratio;for(let i=0;i<=segments;i++){const u=i/segments,a=-angle+u*angle*2;positions.push(Math.sin(a)*radius,localY,Math.cos(a)*radius+.035);uvs.push(u,v)}}for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g}
  window.createUasePyramid=function(host,admin){
   if(active.has(host)){active.get(host)();active.delete(host)}
   const canvas=host.querySelector("canvas"),loading=host.querySelector(".pyramid-loading");if(!canvas)return;
   let renderer,raf=0,observer,disposed=false,down=null;
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(host.clientWidth,host.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping}
   catch(err){if(loading){loading.className="pyramid-fallback";loading.textContent="هذا المتصفح أو الجهاز لا يدعم عرض WebGL ثلاثي الأبعاد."}return}
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,host.clientWidth/host.clientHeight,.1,100);camera.position.set(.18,2.55,10.9);camera.lookAt(0,.62,0);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,host.clientWidth/host.clientHeight,.1,100);camera.position.set(.12,2.45,11.8);camera.lookAt(0,.42,0);
   const root=new THREE.Group();let userRotation=-.12;root.rotation.y=userRotation;scene.add(root);
   scene.add(new THREE.HemisphereLight(0xffffff,0x20243d,1.25));
   const key=new THREE.DirectionalLight(0xffffff,2.15);key.position.set(-4.5,7,6.5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.35,96),new THREE.ShadowMaterial({opacity:.34}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.56;floor.receiveShadow=true;scene.add(floor);
-  root.position.y=-1.56;
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.15,96),new THREE.ShadowMaterial({opacity:.34}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.48;floor.receiveShadow=true;scene.add(floor);
+  root.position.y=-1.48;
   const pick=[],disposables=[],tierGroups=[];
   tiers.forEach(v=>{
-   const h=.92,mid=v.y+h/2,tierGroup=new THREE.Group();
+   const h=.94,mid=v.y+h/2,tierGroup=new THREE.Group();
    const bodyMat=new THREE.MeshStandardMaterial({color:v.c,metalness:0,roughness:.94});
    const body=new THREE.Mesh(new THREE.CylinderGeometry(v.top,v.bottom,h,128,1,false),bodyMat);
    body.position.y=mid;body.castShadow=true;body.receiveShadow=true;body.userData.stage=v.n;tierGroup.add(body);pick.push(body);
