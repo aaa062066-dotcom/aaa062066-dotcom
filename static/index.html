@@ -124,8 +124,8 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   const root=new THREE.Group();let userRotation=-.12;root.rotation.y=userRotation;scene.add(root);
   scene.add(new THREE.HemisphereLight(0xffffff,0x20243d,1.25));
   const key=new THREE.DirectionalLight(0xffffff,2.15);key.position.set(-4.5,7,6.5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-.00025;scene.add(key);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.15,96),new THREE.ShadowMaterial({opacity:.34}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.48;floor.receiveShadow=true;scene.add(floor);
-  root.position.y=-1.48;
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(3.15,96),new THREE.ShadowMaterial({opacity:.34}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.38;floor.receiveShadow=true;scene.add(floor);
+  root.position.y=-1.38;
   const pick=[],disposables=[],tierGroups=[];
   tiers.forEach(v=>{
    const h=.94,mid=v.y+h/2,tierGroup=new THREE.Group();
@@ -150,7 +150,7 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   observer=new ResizeObserver(resize);observer.observe(host);
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches,start=performance.now();
   if(reduced)tierGroups.forEach(g=>g.position.x=0);
-  function animate(now){if(disposed)return;raf=requestAnimationFrame(animate);const elapsed=now-start;if(!reduced){root.rotation.y=userRotation+Math.sin(elapsed/1000*.20)*.018;tierGroups.forEach((g,i)=>{const p=Math.max(0,Math.min(1,(elapsed-i*170)/720));const eased=1-Math.pow(1-p,3);g.position.x=2.8*(1-eased)})}renderer.render(scene,camera)}
+  function animate(now){if(disposed)return;raf=requestAnimationFrame(animate);const elapsed=now-start;if(!reduced){root.rotation.y=userRotation+Math.sin(elapsed/1000*.20)*.018}renderer.render(scene,camera)}
   raf=requestAnimationFrame(animate);if(loading)loading.remove();
   active.set(host,function(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener("pointerdown",pointerDown);canvas.removeEventListener("pointermove",pointerMove);canvas.removeEventListener("pointerup",pointerUp);renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});disposables.forEach(t=>t.dispose())});
  };
