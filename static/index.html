@@ -40,7 +40,29 @@
     .telegram-option{border:1px solid #268bb7;background:linear-gradient(110deg,#155b80,#17415d);color:#eaf8ff}
     .upload-option:disabled{opacity:.55;cursor:wait}
     @media(max-width:390px){.wrap{padding:10px}.hero{padding:18px 14px}h1{font-size:22px}.tile{padding:12px;min-height:108px}.grid{gap:8px}.file-line{gap:6px}.file-number{flex-basis:27px}.file-name{font-size:12px}.upload-options{gap:7px}.upload-option{font-size:12px}}
-  </style>
+  
+    /* Four-tier glass pyramid matching the supplied reference */
+    .stage-pyramid.reference-pyramid{width:min(100%,640px);height:auto;aspect-ratio:640/510;margin:8px auto 18px;filter:drop-shadow(0 18px 24px #0008);overflow:visible;animation:reference-pyramid-in .9s cubic-bezier(.2,.8,.2,1) both}
+    .stage-pyramid.reference-pyramid svg{width:100%;height:100%;display:block;overflow:visible}
+    .reference-pyramid .pyramid-tier{cursor:pointer;transform-box:fill-box;transform-origin:center;animation:reference-tier-in .65s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--tier-delay,0s);transition:filter .25s ease,transform .25s ease}
+    .reference-pyramid .pyramid-tier:hover,.reference-pyramid .pyramid-tier:focus-visible{filter:brightness(1.18) drop-shadow(0 5px 8px #0008);transform:translateY(-4px);outline:none}
+    .reference-pyramid .pyramid-tier:active{transform:translateY(-1px) scale(.99)}
+    .reference-pyramid .tier-top,.reference-pyramid .tier-side,.reference-pyramid .tier-front,.reference-pyramid .tier-front-right{stroke:#eaf8ff;stroke-width:2.2;stroke-linejoin:round}
+    .reference-pyramid .tier-front,.reference-pyramid .tier-front-right{filter:drop-shadow(0 3px 3px #06132155)}
+    .reference-pyramid .tier-gloss{fill:url(#pyr-glass);pointer-events:none}
+    .reference-pyramid .tier-seam{fill:none;stroke:#ffffff9c;stroke-width:1.8;pointer-events:none}
+    .reference-pyramid .tier-outline{fill:none;stroke:#f4fbff;stroke-width:2.4;stroke-linejoin:round;pointer-events:none}
+    .reference-pyramid .tier-number{font:900 12px system-ui,sans-serif;letter-spacing:1.5px;fill:#fff;text-shadow:0 1px 3px #152638;pointer-events:none}
+    .reference-pyramid .callout-dot{fill:#d9f5ff;stroke:#fff;stroke-width:1.2}
+    .reference-pyramid .callout-line{fill:none;stroke:#b8d2df;stroke-width:1.5}
+    .reference-pyramid .callout-box{fill:#304454;fill-opacity:.88;stroke:#d8e9e9;stroke-width:1.6;transition:fill .2s ease,stroke .2s ease}
+    .reference-pyramid .callout-text{font:800 18px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;fill:#fff;pointer-events:none}
+    .reference-pyramid .pyramid-tier:hover .callout-box,.reference-pyramid .pyramid-tier:focus-visible .callout-box{fill:#416477;stroke:#fff}
+    @keyframes reference-pyramid-in{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes reference-tier-in{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:430px){.stage-pyramid.reference-pyramid{width:100%;margin:3px auto 12px}.reference-pyramid .callout-text{font-size:16px}.reference-pyramid .tier-number{font-size:10px}}
+    @media(prefers-reduced-motion:reduce){.stage-pyramid.reference-pyramid,.reference-pyramid .pyramid-tier{animation:none;transition:none}}
+</style>
 </head>
 <body>
 <div class="wrap" id="app-wrap">
@@ -71,19 +93,43 @@ async function refreshItems(){const d=await api('/api/bootstrap');state.items=(d
 async function boot(){if(bootStarted)return;bootStarted=true;if(!initData){goHome();toast('لم تصل بيانات جلسة تيليجرام. أعد فتح المنصة من زر البوت.');bootStarted=false;return}try{await refreshItems();if(state.isAdmin){document.getElementById('admin-nav').classList.remove('hidden')}goHome()}catch(e){console.error('UASE bootstrap failed:',e);goHome();toast('تعذر تحميل بيانات المنصة: '+e.message);bootStarted=false}}
 function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();mountStagePyramid();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
 function stagePyramidMarkup(admin=false){
-const mode=!!admin;
-const tier=(n,topL,topR,botL,botR,y1,y2,color,topColor,sideColor)=>
-'<g class="pyramid-tier" role="button" tabindex="0" aria-label="المرحلة '+n+'" onclick="selectStage('+n+','+mode+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectStage('+n+','+mode+')}">'+
-'<polygon class="tier-edge" points="'+topL+','+y1+' '+topR+','+y1+' '+(topR+28)+','+(y1-18)+' '+(topL+28)+','+(y1-18)+'" fill="'+topColor+'"/>'+
-'<polygon class="tier-edge" points="'+topR+','+y1+' '+(topR+28)+','+(y1-18)+' '+(topR+28)+','+(y2-18)+' '+topR+','+y2+'" fill="'+sideColor+'"/>'+
-'<polygon class="tier-edge" points="'+topL+','+y1+' '+topR+','+y1+' '+botR+','+y2+' '+botL+','+y2+'" fill="'+color+'"/>'+
-'<polygon points="'+topL+','+y1+' '+topR+','+y1+' '+botR+','+y2+' '+botL+','+y2+'" fill="url(#pyr-gloss)"/>'+
-'<text class="stage-number" x="250" y="'+(y1+34)+'" text-anchor="middle">STAGE 0'+n+'</text><text class="stage-label" x="250" y="'+(y1+61)+'" text-anchor="middle">STAGE '+n+'</text></g>';
-return '<div class="stage-pyramid" data-stage-pyramid="'+(mode?"admin":"home")+'" role="group" aria-label="هرم المراحل الدراسية الأربع"><svg viewBox="0 0 500 420" role="img" aria-label="أربع طبقات ثلاثية الأبعاد للمراحل الدراسية"><defs><linearGradient id="pyr-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#061321" stop-opacity=".2"/></linearGradient></defs>'+
-tier(4,205,295,205,295,38,123,"#facc15","#fef08a","#b88919")+
-tier(3,165,335,165,335,133,218,"#84cc16","#bef264","#548b20")+
-tier(2,125,375,125,375,228,313,"#38bdf8","#7dd3fc","#17658e")+
-tier(1,85,415,85,415,323,408,"#64748b","#94a3b8","#3f4d61")+'</svg></div>';
+ const mode=!!admin;
+ const labels={1:"المرحلة الأولى",2:"المرحلة الثانية",3:"المرحلة الثالثة",4:"المرحلة الرابعة"};
+ const tier=(n,topW,bottomW,y,h,front,light,side)=>{
+   const cx=230,depth=22,topY=y+depth,bottomY=y+h+depth;
+   const tl=cx-topW,tr=cx+topW,bl=cx-bottomW,br=cx+bottomW;
+   const delay=(4-n)*.13,labelY=y+h*.52+depth,dotX=Math.min(390,br-10);
+   return `<g class="pyramid-tier" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
+     <polygon class="tier-top" points="${tl},${topY} ${cx},${y} ${tr},${topY} ${cx},${y+depth*2}" fill="${light}"/>
+     <polygon class="tier-side" points="${tr},${topY} ${tr+depth},${y+depth/2} ${br+depth},${bottomY-depth/2} ${br},${bottomY}" fill="${side}"/>
+     <polygon class="tier-front" points="${tl},${topY} ${cx},${y+depth*2} ${cx},${bottomY} ${bl},${bottomY}" fill="${front}"/>
+     <polygon class="tier-front-right" points="${cx},${y+depth*2} ${tr},${topY} ${br},${bottomY} ${cx},${bottomY}" fill="${front}"/>
+     <path class="tier-gloss" d="M ${tl} ${topY} L ${cx} ${y+depth*2} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
+     <path class="tier-seam" d="M ${cx} ${y+depth*2} L ${cx} ${bottomY}"/>
+     <path class="tier-outline" d="M ${tl} ${topY} L ${cx} ${y} L ${tr} ${topY} L ${br} ${bottomY} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
+     <circle class="callout-dot" cx="${dotX}" cy="${labelY}" r="4.5"/>
+     <path class="callout-line" d="M ${dotX} ${labelY} H 426"/>
+     <rect class="callout-box" x="426" y="${labelY-23}" width="190" height="46" rx="16"/>
+     <text class="callout-text" x="521" y="${labelY+7}" text-anchor="middle">${labels[n]}</text>
+     <text class="tier-number" x="230" y="${labelY+4}" text-anchor="middle">STAGE 0${n}</text>
+   </g>`;
+ };
+ return `<div class="stage-pyramid reference-pyramid" data-stage-pyramid="${mode?"admin":"home"}" role="group" aria-label="هرم المراحل الدراسية الأربع">
+ <svg viewBox="0 0 640 510" role="img" aria-label="هرم ثلاثي الأبعاد بأربع طبقات منفصلة مع أسماء المراحل">
+ <defs>
+  <linearGradient id="pyr-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7895b2"/><stop offset=".55" stop-color="#4e6c88"/><stop offset="1" stop-color="#304b67"/></linearGradient>
+  <linearGradient id="pyr-teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7bd6c4"/><stop offset=".55" stop-color="#39a997"/><stop offset="1" stop-color="#176e6b"/></linearGradient>
+  <linearGradient id="pyr-amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6c46b"/><stop offset=".55" stop-color="#c58a36"/><stop offset="1" stop-color="#87501f"/></linearGradient>
+  <linearGradient id="pyr-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5c7"/><stop offset=".55" stop-color="#e8c46a"/><stop offset="1" stop-color="#a77b2e"/></linearGradient>
+  <linearGradient id="pyr-glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#061321" stop-opacity=".18"/></linearGradient>
+  <filter id="pyr-shadow" x="-30%" y="-30%" width="170%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+ </defs>
+ <ellipse cx="235" cy="478" rx="220" ry="17" fill="#000" opacity=".34" filter="url(#pyr-shadow)"/>
+ ${tier(4,34,72,12,78,"url(#pyr-gold)","#fff3bd","#a77b2e")}
+ ${tier(3,78,122,112,82,"url(#pyr-amber)","#f9d28a","#89501e")}
+ ${tier(2,122,169,212,82,"url(#pyr-teal)","#9ae7d7","#176b68")}
+ ${tier(1,168,215,312,82,"url(#pyr-blue)","#b1c8df","#304b67")}
+ </svg></div>`;
 }
 function selectStageFromPyramid(event,admin){const tier=event.target.closest(".pyramid-tier");if(tier)return;}
 function mountStagePyramid(){const host=document.querySelector("[data-stage-pyramid]");if(!host)return;const admin=host.dataset.stagePyramid==="admin";const run=()=>{if(typeof window.createUasePyramid==="function")window.createUasePyramid(host,admin)};if(typeof window.createUasePyramid==="function")run();else window.addEventListener("uase-three-ready",run,{once:true})}
