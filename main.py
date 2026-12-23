@@ -1392,11 +1392,13 @@ async def complete_telegram_upload(
                 int(time.time())
             ))
 
+            # Keep the session open. Advance its insertion point so the next
+            # Telegram file is placed immediately after the previous one.
             con.execute("""
                 UPDATE telegram_upload_sessions
-                SET used=1
+                SET position=?
                 WHERE token=?
-            """, (token,))
+            """, (insert_at + 1, token))
 
     except Exception:
 
@@ -1411,6 +1413,57 @@ async def complete_telegram_upload(
             "size": total
         }
     }
+
+
+# =========================================================
+# TELEGRAM: FINISH MULTI-FILE UPLOAD SESSION
+# =========================================================
+
+@app.post("/api/telegram-upload/finish")
+def finish_telegram_upload_session(
+    token: str = Form(...),
+    admin_id: int = Form(...),
+    bridge_secret: str | None = Header(
+        default=None,
+        alias="X-UASE-Bridge-Secret"
+    ),
+):
+    if not BRIDGE_SECRET:
+        raise HTTPException(503, "Bridge secret is not configured.")
+
+    if (
+        not bridge_secret
+        or not hmac.compare_digest(bridge_secret, BRIDGE_SECRET)
+    ):
+        raise HTTPException(403, "Invalid bridge authentication.")
+
+    if admin_id not in ADMIN_IDS:
+        raise HTTPException(403, "غير مسموح لهذا المشرف.")
+
+    with db() as con:
+        session = con.execute(
+            "SELECT * FROM telegram_upload_sessions WHERE token=?",
+            (token,)
+        ).fetchone()
+
+        if not session:
+            raise HTTPException(404, "جلسة الرفع غير موجودة.")
+
+        if int(session["admin_id"]) != admin_id:
+            raise HTTPException(403, "المشرف لا يطابق صاحب جلسة الرفع.")
+
+        if int(session["expires_at"]) < int(time.time()):
+            raise HTTPException(410, "انتهت صلاحية جلسة الرفع.")
+
+        if session["used"]:
+            return {"ok": True, "already_finished": True}
+
+        con.execute(
+            "UPDATE telegram_upload_sessions SET used=1 WHERE token=?",
+            (token,)
+        )
+
+    return {"ok": True}
 
 
 # =========================================================
