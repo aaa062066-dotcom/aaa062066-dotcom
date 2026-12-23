@@ -138,10 +138,10 @@ function stagePyramidMarkup(admin=false){
   <filter id="pyr-shadow" x="-30%" y="-30%" width="170%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
  </defs>
  <ellipse cx="235" cy="478" rx="220" ry="17" fill="#000" opacity=".34" filter="url(#pyr-shadow)"/>
- ${tier(4,34,72,70,78,"url(#pyr-gold)","#fff3bd","#a77b2e")}
- ${tier(3,78,122,148,82,"url(#pyr-amber)","#f9d28a","#89501e")}
- ${tier(2,122,169,230,82,"url(#pyr-teal)","#9ae7d7","#176b68")}
  ${tier(1,168,215,312,82,"url(#pyr-blue)","#b1c8df","#304b67")}
+ ${tier(2,122,169,212,82,"url(#pyr-teal)","#9ae7d7","#176b68")}
+ ${tier(3,78,122,112,82,"url(#pyr-amber)","#f9d28a","#89501e")}
+ ${tier(4,34,72,12,78,"url(#pyr-gold)","#fff3bd","#a77b2e")}
  </svg></div>`;
 }
 function selectStageFromPyramid(event,admin){const tier=event.target.closest(".pyramid-tier");if(tier)return;}
