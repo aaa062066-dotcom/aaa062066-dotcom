@@ -1321,6 +1321,10 @@ async def complete_telegram_upload(
 
         with db() as con:
 
+            # Serialize simultaneous Telegram album uploads so each file gets
+            # the next position in the session's send order.
+            con.execute("BEGIN IMMEDIATE")
+
             # Recheck session before saving.
             session = con.execute(
                 "SELECT * FROM telegram_upload_sessions WHERE token=?",
