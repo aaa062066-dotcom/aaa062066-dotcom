@@ -47,11 +47,18 @@
     .reference-pyramid .pyramid-tier{cursor:pointer;transform-box:fill-box;transform-origin:center;animation:reference-tier-in .65s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--tier-delay,0s);transition:filter .25s ease,transform .25s ease}
     .reference-pyramid .pyramid-tier:hover,.reference-pyramid .pyramid-tier:focus-visible{filter:brightness(1.18) drop-shadow(0 5px 8px #0008);transform:translateY(-4px);outline:none}
     .reference-pyramid .pyramid-tier:active{transform:translateY(-1px) scale(.99)}
-    .reference-pyramid .tier-top,.reference-pyramid .tier-side,.reference-pyramid .tier-front,.reference-pyramid .tier-front-right{stroke:#eaf8ff;stroke-width:2.2;stroke-linejoin:round}
-    .reference-pyramid .tier-front,.reference-pyramid .tier-front-right{filter:drop-shadow(0 3px 3px #06132155)}
+    .reference-pyramid .tier-top,.reference-pyramid .tier-side,.reference-pyramid .tier-front,.reference-pyramid .tier-front-right{stroke:#eaf8ff;stroke-width:2.5;stroke-linejoin:round}
+    .reference-pyramid .tier-top{stroke:#fff8dc;stroke-width:2.8;filter:drop-shadow(0 2px 3px #07132166)}
+    .reference-pyramid .tier-front{filter:brightness(1.08) drop-shadow(0 4px 5px #06132166)}
+    .reference-pyramid .tier-front-right{filter:brightness(.83) drop-shadow(0 4px 5px #06132166)}
+    .reference-pyramid .tier-side{filter:brightness(.72)}
+    .reference-pyramid .tier-under-shadow{fill:#061321;opacity:.48;filter:blur(3px)}
     .reference-pyramid .tier-gloss{fill:url(#pyr-glass);pointer-events:none}
-    .reference-pyramid .tier-seam{fill:none;stroke:#ffffff9c;stroke-width:1.8;pointer-events:none}
-    .reference-pyramid .tier-outline{fill:none;stroke:#f4fbff;stroke-width:2.4;stroke-linejoin:round;pointer-events:none}
+    .reference-pyramid .tier-right-gloss{fill:#fff;opacity:.07;pointer-events:none}
+    .reference-pyramid .tier-top-highlight{fill:none;stroke:#fff8e4;stroke-width:2.3;stroke-linecap:round;opacity:.95;pointer-events:none}
+    .reference-pyramid .tier-seam{fill:none;stroke:#ffffffb8;stroke-width:2;pointer-events:none}
+    .reference-pyramid .tier-bevel{fill:none;stroke:#ffffffa8;stroke-width:2;stroke-linejoin:round;pointer-events:none}
+    .reference-pyramid .tier-outline{fill:none;stroke:#f4fbff;stroke-width:2.8;stroke-linejoin:round;pointer-events:none}
     .reference-pyramid .tier-number{font:900 12px system-ui,sans-serif;letter-spacing:1.5px;fill:#fff;text-shadow:0 1px 3px #152638;pointer-events:none}
     .reference-pyramid .callout-dot{fill:#d9f5ff;stroke:#fff;stroke-width:1.2}
     .reference-pyramid .callout-line{fill:none;stroke:#b8d2df;stroke-width:1.5}
@@ -96,23 +103,29 @@ function stagePyramidMarkup(admin=false){
  const mode=!!admin;
  const labels={1:"المرحلة الأولى",2:"المرحلة الثانية",3:"المرحلة الثالثة",4:"المرحلة الرابعة"};
  const tier=(n,topW,bottomW,y,h,front,light,side)=>{
-   const cx=230,depth=22,topY=y+depth,bottomY=y+h+depth;
+   const cx=230,depth=25,topY=y+depth,bottomY=y+h+depth;
    const tl=cx-topW,tr=cx+topW,bl=cx-bottomW,br=cx+bottomW;
    const delay=(4-n)*.13,labelY=y+h*.52+depth,dotX=Math.min(390,br-10);
+   const backLeft=tl-3,backRight=tr+3,frontCenterY=y+depth*2;
    return `<g class="pyramid-tier" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
-     <polygon class="tier-top" points="${tl},${topY} ${cx},${y} ${tr},${topY} ${cx},${y+depth*2}" fill="${light}"/>
+     <polygon class="tier-under-shadow" points="${tl},${topY+3} ${cx},${frontCenterY+3} ${tr},${topY+3} ${br},${bottomY+3} ${cx},${bottomY+3} ${bl},${bottomY+3}"/>
+     <polygon class="tier-top" points="${tl},${topY} ${cx},${y} ${tr},${topY} ${cx},${frontCenterY}" fill="${light}"/>
      <polygon class="tier-side" points="${tr},${topY} ${tr+depth},${y+depth/2} ${br+depth},${bottomY-depth/2} ${br},${bottomY}" fill="${side}"/>
-     <polygon class="tier-front" points="${tl},${topY} ${cx},${y+depth*2} ${cx},${bottomY} ${bl},${bottomY}" fill="${front}"/>
-     <polygon class="tier-front-right" points="${cx},${y+depth*2} ${tr},${topY} ${br},${bottomY} ${cx},${bottomY}" fill="${front}"/>
-     <path class="tier-gloss" d="M ${tl} ${topY} L ${cx} ${y+depth*2} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
-     <path class="tier-seam" d="M ${cx} ${y+depth*2} L ${cx} ${bottomY}"/>
+     <polygon class="tier-front" points="${tl},${topY} ${cx},${frontCenterY} ${cx},${bottomY} ${bl},${bottomY}" fill="${front}"/>
+     <polygon class="tier-front-right" points="${cx},${frontCenterY} ${tr},${topY} ${br},${bottomY} ${cx},${bottomY}" fill="${front}"/>
+     <path class="tier-gloss" d="M ${tl} ${topY} L ${cx} ${frontCenterY} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
+     <path class="tier-right-gloss" d="M ${cx} ${frontCenterY} L ${tr} ${topY} L ${br} ${bottomY} L ${cx} ${bottomY} Z"/>
+     <path class="tier-top-highlight" d="M ${tl} ${topY} L ${cx} ${y} L ${tr} ${topY}"/>
+     <path class="tier-seam" d="M ${cx} ${frontCenterY} L ${cx} ${bottomY}"/>
      <path class="tier-outline" d="M ${tl} ${topY} L ${cx} ${y} L ${tr} ${topY} L ${br} ${bottomY} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
+     <path class="tier-bevel" d="M ${tl} ${topY} L ${cx} ${frontCenterY} L ${tr} ${topY} M ${bl} ${bottomY} L ${cx} ${bottomY} L ${br} ${bottomY}"/>
      <circle class="callout-dot" cx="${dotX}" cy="${labelY}" r="4.5"/>
      <path class="callout-line" d="M ${dotX} ${labelY} H 426"/>
      <rect class="callout-box" x="426" y="${labelY-23}" width="190" height="46" rx="16"/>
      <text class="callout-text" x="521" y="${labelY+7}" text-anchor="middle">${labels[n]}</text>
      <text class="tier-number" x="230" y="${labelY+4}" text-anchor="middle">STAGE 0${n}</text>
    </g>`;
+
  };
  return `<div class="stage-pyramid reference-pyramid" data-stage-pyramid="${mode?"admin":"home"}" role="group" aria-label="هرم المراحل الدراسية الأربع">
  <svg viewBox="0 0 640 510" role="img" aria-label="هرم ثلاثي الأبعاد بأربع طبقات منفصلة مع أسماء المراحل">
