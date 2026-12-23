@@ -47,17 +47,16 @@
     .reference-pyramid .pyramid-tier{cursor:pointer;transform-box:fill-box;transform-origin:center;animation:reference-tier-in .65s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--tier-delay,0s);transition:filter .25s ease,transform .25s ease}
     .reference-pyramid .pyramid-tier:hover,.reference-pyramid .pyramid-tier:focus-visible{filter:brightness(1.18) drop-shadow(0 5px 8px #0008);transform:translateY(-4px);outline:none}
     .reference-pyramid .pyramid-tier:active{transform:translateY(-1px) scale(.99)}
-    .reference-pyramid .tier-top,.reference-pyramid .tier-side,.reference-pyramid .tier-front,.reference-pyramid .tier-front-right{stroke:#eaf8ff;stroke-width:2.5;stroke-linejoin:round}
-    .reference-pyramid .tier-top{stroke:#fff8dc;stroke-width:2.8;filter:drop-shadow(0 2px 3px #07132166)}
-    .reference-pyramid .tier-front{filter:brightness(1.08) drop-shadow(0 4px 5px #06132166)}
-    .reference-pyramid .tier-front-right{filter:brightness(.83) drop-shadow(0 4px 5px #06132166)}
-    .reference-pyramid .tier-side{filter:brightness(.72)}
+    .reference-pyramid .tier-top,.reference-pyramid .tier-front,.reference-pyramid .tier-front-right{stroke:#eaf8ff;stroke-width:3;stroke-linejoin:round}
+    .reference-pyramid .tier-top{stroke:#fff8dc;stroke-width:3.2;filter:brightness(1.12) drop-shadow(0 4px 5px #07132188)}
+    .reference-pyramid .tier-front{filter:brightness(1.13) drop-shadow(0 7px 8px #06132188)}
+    .reference-pyramid .tier-front-right{filter:brightness(.68) drop-shadow(0 7px 8px #06132199)}
+    .reference-pyramid .pyramid-tier{paint-order:stroke fill}
     .reference-pyramid .tier-under-shadow{fill:#061321;opacity:.48;filter:blur(3px)}
-    .reference-pyramid .pyramid-apex .apex-left-face{fill:#f3d98e;stroke:#fff8df;stroke-width:2.5;stroke-linejoin:round;filter:brightness(1.08)}
-    .reference-pyramid .pyramid-apex .apex-right-face{fill:#c99d48;stroke:#fff8df;stroke-width:2.5;stroke-linejoin:round;filter:brightness(.91)}
-    .reference-pyramid .pyramid-apex .apex-side-face{fill:#a77b2e;stroke:#fff1c4;stroke-width:2}
-    .reference-pyramid .pyramid-apex .apex-front-left{fill:#f5d98a;stroke:#fff7dc;stroke-width:2.5}
-    .reference-pyramid .pyramid-apex .apex-front-right{fill:#d9b45d;stroke:#fff7dc;stroke-width:2.5}
+    .reference-pyramid .pyramid-apex .apex-left-face{fill:#f6dfa0;stroke:#fff8df;stroke-width:3;stroke-linejoin:round;filter:brightness(1.15) drop-shadow(0 5px 7px #06132188)}
+    .reference-pyramid .pyramid-apex .apex-right-face{fill:#b88735;stroke:#fff1c4;stroke-width:3;stroke-linejoin:round;filter:brightness(.72) drop-shadow(0 5px 7px #06132199)}
+    .reference-pyramid .pyramid-apex .apex-front-left{fill:#f5d98a;stroke:#fff7dc;stroke-width:3}
+    .reference-pyramid .pyramid-apex .apex-front-right{fill:#c99a43;stroke:#fff7dc;stroke-width:3}
     .reference-pyramid .tier-gloss{fill:url(#pyr-glass);pointer-events:none}
     .reference-pyramid .tier-right-gloss{fill:#fff;opacity:.07;pointer-events:none}
     .reference-pyramid .tier-top-highlight{fill:none;stroke:#fff8e4;stroke-width:2.3;stroke-linecap:round;opacity:.95;pointer-events:none}
@@ -108,17 +107,16 @@ function stagePyramidMarkup(admin=false){
  const mode=!!admin;
  const labels={1:"المرحلة الأولى",2:"المرحلة الثانية",3:"المرحلة الثالثة",4:"المرحلة الرابعة"};
  const tier=(n,topW,bottomW,y,h,front,light,side)=>{
-   const cx=230,depth=25,topY=y+depth,bottomY=y+h+depth;
+   const cx=230,depth=34,topY=y+depth,bottomY=y+h+depth;
    const tl=cx-topW,tr=cx+topW,bl=cx-bottomW,br=cx+bottomW;
    const delay=(4-n)*.13,labelY=y+h*.52+depth,dotX=Math.min(390,br-10);
    const backLeft=tl-3,backRight=tr+3,frontCenterY=y+depth*2;
    if(n===4){
-     const apexY=y-10,baseY=bottomY,peakLeft=cx-72,peakRight=cx+72,peakFrontY=y+depth*2;
+     const apexY=y-18,baseY=bottomY,peakLeft=cx-78,peakRight=cx+78,peakFrontY=y+depth*2;
      return `<g class="pyramid-tier pyramid-apex" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
        <polygon class="tier-under-shadow" points="${peakLeft},${baseY+3} ${cx},${baseY+3} ${peakRight},${baseY+3}"/>
        <polygon class="apex-left-face" points="${cx},${apexY} ${peakLeft},${baseY} ${cx},${baseY} ${cx},${peakFrontY}"/>
        <polygon class="apex-right-face" points="${cx},${apexY} ${peakRight},${baseY} ${cx},${baseY} ${cx},${peakFrontY}"/>
-       <polygon class="apex-side-face" points="${cx},${apexY} ${peakRight},${baseY} ${peakRight+20},${y+depth/2} ${cx+20},${y+depth/2}"/>
        <polygon class="apex-front-left" points="${cx},${peakFrontY} ${peakLeft},${baseY} ${cx},${baseY}"/>
        <polygon class="apex-front-right" points="${cx},${peakFrontY} ${peakRight},${baseY} ${cx},${baseY}"/>
        <path class="tier-outline" d="M ${cx} ${apexY} L ${peakRight} ${baseY} L ${cx} ${baseY} L ${peakLeft} ${baseY} Z"/>
@@ -134,7 +132,6 @@ function stagePyramidMarkup(admin=false){
    return `<g class="pyramid-tier" role="button" tabindex="0" aria-label="${labels[n]}" onclick="selectStage(${n},${mode})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStage(${n},${mode})}" style="--tier-delay:${delay}s">
      <polygon class="tier-under-shadow" points="${tl},${topY+3} ${cx},${frontCenterY+3} ${tr},${topY+3} ${br},${bottomY+3} ${cx},${bottomY+3} ${bl},${bottomY+3}"/>
      <polygon class="tier-top" points="${tl},${topY} ${cx},${y} ${tr},${topY} ${cx},${frontCenterY}" fill="${light}"/>
-     <polygon class="tier-side" points="${tr},${topY} ${tr+depth},${y+depth/2} ${br+depth},${bottomY-depth/2} ${br},${bottomY}" fill="${side}"/>
      <polygon class="tier-front" points="${tl},${topY} ${cx},${frontCenterY} ${cx},${bottomY} ${bl},${bottomY}" fill="${front}"/>
      <polygon class="tier-front-right" points="${cx},${frontCenterY} ${tr},${topY} ${br},${bottomY} ${cx},${bottomY}" fill="${front}"/>
      <path class="tier-gloss" d="M ${tl} ${topY} L ${cx} ${frontCenterY} L ${cx} ${bottomY} L ${bl} ${bottomY} Z"/>
