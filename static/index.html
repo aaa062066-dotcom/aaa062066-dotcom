@@ -112,7 +112,7 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   {n:3,c:0x84cc16,label:"Stage 3",bottom:1.07,top:0.55,y:1.80},
   {n:4,c:0xfacc15,label:"Stage 4",bottom:0.58,top:0.015,y:2.70}
  ];
- function makeText(number,label){const c=document.createElement("canvas");c.width=1536;c.height=640;const x=c.getContext("2d");x.clearRect(0,0,1536,640);x.textAlign="center";x.textBaseline="middle";x.direction="ltr";x.textRendering="optimizeLegibility";x.shadowColor="rgba(0,0,0,.28)";x.shadowBlur=4;x.shadowOffsetY=2;x.fillStyle="#ffffff";x.lineJoin="round";x.lineWidth=9;x.strokeStyle="rgba(0,0,0,.72)";x.font="900 176px Arial,Tahoma,sans-serif";x.strokeText(String(label),768,320,1120);x.fillText(String(label),768,320,1120);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+ function makeText(number,label){const c=document.createElement("canvas");c.width=1024;c.height=512;const x=c.getContext("2d");x.clearRect(0,0,1024,512);x.textAlign="center";x.textBaseline="middle";x.direction="ltr";x.textRendering="optimizeLegibility";x.shadowColor="rgba(0,0,0,.22)";x.shadowBlur=3;x.shadowOffsetY=1;x.fillStyle="#ffffff";x.lineJoin="round";x.lineWidth=7;x.strokeStyle="rgba(0,0,0,.48)";x.font="900 190px Arial,Tahoma,sans-serif";x.strokeText(String(number),512,174,900);x.fillText(String(number),512,174,900);x.font="800 96px Arial,Tahoma,sans-serif";x.strokeText(String(label).toUpperCase(),512,344,900);x.fillText(String(label).toUpperCase(),512,344,900);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
  function makeCurvedLabel(tex,bottom,top,tierHeight,labelHeight){const positions=[],uvs=[],indices=[],segments=72,rows=14,midRadius=(bottom+top)/2,angle=Math.min(1.28,.78/Math.max(.01,midRadius));for(let j=0;j<=rows;j++){const v=j/rows,localY=-labelHeight/2+v*labelHeight,ratio=(localY+tierHeight/2)/tierHeight,radius=bottom+(top-bottom)*ratio;for(let i=0;i<=segments;i++){const u=i/segments,a=-angle+u*angle*2;positions.push(Math.sin(a)*radius,localY,Math.cos(a)*radius+.045);uvs.push(u,v)}}for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g}
  window.createUasePyramid=function(host,admin){
   if(active.has(host)){active.get(host)();active.delete(host)}
@@ -132,7 +132,7 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
    const bodyMat=new THREE.MeshStandardMaterial({color:v.c,metalness:0,roughness:.94});
    const body=new THREE.Mesh(new THREE.CylinderGeometry(v.top,v.bottom,h,128,1,false),bodyMat);
    body.position.y=mid;body.castShadow=true;body.receiveShadow=true;body.userData.stage=v.n;tierGroup.add(body);pick.push(body);
-   const midRadius=(v.bottom+v.top)/2,labelHeight=.54;
+   const midRadius=(v.bottom+v.top)/2,labelHeight=.68;
    const tex=makeText(v.n,v.label);
    const labelGeo=makeCurvedLabel(tex,v.bottom,v.top,h,labelHeight);
    const label=new THREE.Mesh(labelGeo,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
