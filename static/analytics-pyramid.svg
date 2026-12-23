@@ -1,53 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
-<title id="title">هرم التحليلات الأربعة</title><desc id="desc">هرم ثلاثي الأبعاد من أربع طبقات: تحليل توجيهي، تحليل تنبؤي، تحليل تشخيصي، تحليل وصفي</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="group" aria-labelledby="title desc">
+<title id="title">المراحل الدراسية الأربع</title><desc id="desc">هرم ثلاثي الأبعاد تفاعلي، من المرحلة الأولى في القاعدة إلى المرحلة الرابعة في القمة</desc>
 <defs>
  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071426"/><stop offset=".55" stop-color="#0b1c31"/><stop offset="1" stop-color="#101b32"/></linearGradient>
- <linearGradient id="gold" x2=".9" y2="1"><stop stop-color="#fff0b8"/><stop offset=".5" stop-color="#e9c36d"/><stop offset="1" stop-color="#a8752e"/></linearGradient>
- <linearGradient id="amber" x2="1" y2="1"><stop stop-color="#f7c66b"/><stop offset=".48" stop-color="#c58a37"/><stop offset="1" stop-color="#805323"/></linearGradient>
- <linearGradient id="teal" x2="1" y2="1"><stop stop-color="#7bd4c4"/><stop offset=".5" stop-color="#389b91"/><stop offset="1" stop-color="#176b70"/></linearGradient>
- <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#9ab9d7"/><stop offset=".52" stop-color="#557a9b"/><stop offset="1" stop-color="#294963"/></linearGradient>
- <linearGradient id="side" x2="1" y2="1"><stop stop-color="#071a2b" stop-opacity=".05"/><stop offset="1" stop-color="#020b18" stop-opacity=".5"/></linearGradient>
+ <linearGradient id="blueTop" x2=".9" y2="1"><stop stop-color="#b9d8f1"/><stop offset=".52" stop-color="#6d96b8"/><stop offset="1" stop-color="#3b5f7d"/></linearGradient>
+ <linearGradient id="tealTop" x2=".9" y2="1"><stop stop-color="#a0e7d9"/><stop offset=".52" stop-color="#4aa99e"/><stop offset="1" stop-color="#216d70"/></linearGradient>
+ <linearGradient id="amberTop" x2=".9" y2="1"><stop stop-color="#ffe0a0"/><stop offset=".52" stop-color="#d49a48"/><stop offset="1" stop-color="#8c5c28"/></linearGradient>
+ <linearGradient id="goldTop" x2=".9" y2="1"><stop stop-color="#fff4c9"/><stop offset=".52" stop-color="#e8c56e"/><stop offset="1" stop-color="#a8752e"/></linearGradient>
  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="22"/></filter>
- <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
 </defs>
 <rect width="1200" height="900" rx="24" fill="url(#bg)"/>
-<g opacity=".14" stroke="#66819b" stroke-width="2"><path d="M0 180H1200M0 360H1200M0 540H1200M0 720H1200"/><path d="M200 0V900M400 0V900M600 0V900M800 0V900M1000 0V900"/></g>
-<ellipse cx="500" cy="792" rx="370" ry="48" fill="#000" opacity=".55" filter="url(#shadow)"/>
-<!-- base tier -->
-<g stroke="#d9eaff" stroke-width="4" stroke-linejoin="round">
- <path d="M185 645 L520 530 L855 645 L520 770 Z" fill="url(#blue)"/>
- <path d="M185 645 L520 770 L520 850 L135 720 Z" fill="#41617d"/>
- <path d="M520 770 L855 645 L930 720 L520 850 Z" fill="#213e59"/>
- <path d="M185 645 L520 770 L855 645" fill="none" stroke="#e4f3ff" stroke-width="6"/>
+<g opacity=".12" stroke="#66819b" stroke-width="2"><path d="M0 180H1200M0 360H1200M0 540H1200M0 720H1200"/><path d="M200 0V900M400 0V900M600 0V900M800 0V900M1000 0V900"/></g>
+<ellipse cx="420" cy="805" rx="420" ry="45" fill="#000" opacity=".55" filter="url(#shadow)"/>
+<style>
+.stage-tier{cursor:pointer;outline:none;transition:filter .22s ease,opacity .22s ease}
+.stage-tier:hover,.stage-tier:focus{filter:brightness(1.22) drop-shadow(0 0 13px #8bdcff99)}
+.stage-tier:focus .tier-outline{stroke:#fff;stroke-width:8}
+.stage-tier:active{filter:brightness(1.3)}
+.stage-tier .tier-outline{stroke-width:4;stroke-linejoin:round;transition:stroke-width .2s ease}
+.callout{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.stage-tier{transition:none}}
+</style>
+<!-- All four tiers share the same 150-unit height and identical sloping edge vectors. -->
+<g class="stage-tier" data-stage="4" role="button" tabindex="0" aria-label="فتح المرحلة الرابعة">
+ <path class="tier-outline" d="M340 150 L420 205 L500 150 L420 95 Z" fill="url(#goldTop)" stroke="#fff0c0"/>
+ <path class="tier-outline" d="M340 150 L420 205 L420 355 L260 245 Z" fill="#c99b49" stroke="#fff0c0"/>
+ <path class="tier-outline" d="M420 205 L500 150 L660 245 L420 355 Z" fill="#8d632f" stroke="#fff0c0"/>
+ <path d="M340 150 L420 205 L500 150" fill="none" stroke="#fff9e8" stroke-width="6"/>
+ <g class="callout"><path d="M500 150 L735 150 L785 190" fill="none" stroke="#f4dfad" stroke-width="4"/><circle cx="500" cy="150" r="7" fill="#fff"/><rect x="785" y="145" width="350" height="90" rx="25" fill="#6e6047" stroke="#f4dfad" stroke-width="3"/><text x="960" y="202" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="36" font-weight="700" fill="#fff">المرحلة الرابعة</text></g>
 </g>
-<!-- diagnostic -->
-<g stroke="#e1fff8" stroke-width="4" stroke-linejoin="round">
- <path d="M265 495 L520 405 L775 495 L520 590 Z" fill="url(#teal)"/>
- <path d="M265 495 L520 590 L520 770 L185 645 Z" fill="#338b85"/>
- <path d="M520 590 L775 495 L855 645 L520 770 Z" fill="#17636b"/>
- <path d="M265 495 L520 590 L775 495" fill="none" stroke="#e6fff9" stroke-width="6"/>
+<g class="stage-tier" data-stage="3" role="button" tabindex="0" aria-label="فتح المرحلة الثالثة">
+ <path class="tier-outline" d="M260 245 L420 355 L580 245 L420 135 Z" fill="url(#amberTop)" stroke="#fff0d2"/>
+ <path class="tier-outline" d="M260 245 L420 355 L420 505 L120 395 Z" fill="#b98239" stroke="#fff0d2"/>
+ <path class="tier-outline" d="M420 355 L580 245 L880 395 L420 505 Z" fill="#795125" stroke="#fff0d2"/>
+ <path d="M260 245 L420 355 L580 245" fill="none" stroke="#fff4df" stroke-width="6"/>
+ <g class="callout"><path d="M580 245 L755 300 L820 340" fill="none" stroke="#f4c779" stroke-width="4"/><circle cx="580" cy="245" r="7" fill="#fff"/><rect x="820" y="295" width="315" height="90" rx="25" fill="#6b5435" stroke="#f4c779" stroke-width="3"/><text x="977" y="352" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="36" font-weight="700" fill="#fff">المرحلة الثالثة</text></g>
 </g>
-<!-- predictive -->
-<g stroke="#fff0d2" stroke-width="4" stroke-linejoin="round">
- <path d="M350 335 L520 270 L690 335 L520 405 Z" fill="url(#amber)"/>
- <path d="M350 335 L520 405 L520 590 L265 495 Z" fill="#bd8537"/>
- <path d="M520 405 L690 335 L775 495 L520 590 Z" fill="#805523"/>
- <path d="M350 335 L520 405 L690 335" fill="none" stroke="#fff4df" stroke-width="6"/>
+<g class="stage-tier" data-stage="2" role="button" tabindex="0" aria-label="فتح المرحلة الثانية">
+ <path class="tier-outline" d="M120 395 L420 505 L720 395 L420 285 Z" fill="url(#tealTop)" stroke="#b6f0e7"/>
+ <path class="tier-outline" d="M120 395 L420 505 L420 655 L-80 545 Z" fill="#328b83" stroke="#b6f0e7"/>
+ <path class="tier-outline" d="M420 505 L720 395 L1220 545 L420 655 Z" fill="#185e64" stroke="#b6f0e7"/>
+ <path d="M120 395 L420 505 L720 395" fill="none" stroke="#e6fff9" stroke-width="6"/>
+ <g class="callout"><path d="M720 395 L850 450 L885 490" fill="none" stroke="#9de5d9" stroke-width="4"/><circle cx="720" cy="395" r="7" fill="#fff"/><rect x="885" y="445" width="250" height="90" rx="25" fill="#286f70" stroke="#9de5d9" stroke-width="3"/><text x="1010" y="502" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="34" font-weight="700" fill="#fff">المرحلة الثانية</text></g>
 </g>
-<!-- top -->
-<g stroke="#fff8df" stroke-width="4" stroke-linejoin="round">
- <path d="M430 225 L520 145 L610 225 L520 270 Z" fill="url(#gold)"/>
- <path d="M430 225 L520 270 L520 405 L350 335 Z" fill="#d4a94e"/>
- <path d="M520 270 L610 225 L690 335 L520 405 Z" fill="#9b6e31"/>
- <path d="M430 225 L520 270 L610 225" fill="none" stroke="#fff9e8" stroke-width="6"/>
-</g>
-<!-- callouts -->
-<g font-family="Tahoma, Arial, sans-serif" font-weight="700" text-anchor="middle">
- <g stroke="#f8e6b7" stroke-width="3" fill="none"><path d="M570 215H790"/><path d="M675 375H850"/><path d="M735 535H900"/><path d="M800 690H955"/></g>
- <g fill="#fff" stroke="#f8e6b7" stroke-width="2"><circle cx="570" cy="215" r="7"/><circle cx="675" cy="375" r="7"/><circle cx="735" cy="535" r="7"/><circle cx="800" cy="690" r="7"/></g>
- <g><rect x="790" y="170" width="340" height="90" rx="28" fill="#6e6047" stroke="#f4dfad" stroke-width="3"/><text x="960" y="229" font-size="34" fill="#fff">تحليل توجيهي</text></g>
- <g><rect x="850" y="330" width="280" height="90" rx="28" fill="#6b5435" stroke="#f4c779" stroke-width="3"/><text x="990" y="389" font-size="34" fill="#fff">تحليل تنبؤي</text></g>
- <g><rect x="900" y="490" width="300" height="90" rx="28" fill="#286f70" stroke="#9de5d9" stroke-width="3"/><text x="1050" y="549" font-size="34" fill="#fff">تحليل تشخيصي</text></g>
- <g><rect x="955" y="645" width="245" height="90" rx="28" fill="#3c5872" stroke="#b5d1e9" stroke-width="3"/><text x="1077" y="704" font-size="34" fill="#fff">تحليل وصفي</text></g>
+<g class="stage-tier" data-stage="1" role="button" tabindex="0" aria-label="فتح المرحلة الأولى">
+ <path class="tier-outline" d="M-80 545 L420 655 L920 545 L420 435 Z" fill="url(#blueTop)" stroke="#d9eaff"/>
+ <path class="tier-outline" d="M-80 545 L420 655 L420 805 L-230 695 Z" fill="#41617d" stroke="#d9eaff"/>
+ <path class="tier-outline" d="M420 655 L920 545 L1570 695 L420 805 Z" fill="#213e59" stroke="#d9eaff"/>
+ <path d="M-80 545 L420 655 L920 545" fill="none" stroke="#e4f3ff" stroke-width="6"/>
+ <g class="callout"><path d="M920 545 L975 600 L975 640" fill="none" stroke="#b5d1e9" stroke-width="4"/><circle cx="920" cy="545" r="7" fill="#fff"/><rect x="975" y="595" width="160" height="90" rx="23" fill="#3c5872" stroke="#b5d1e9" stroke-width="3"/><text x="1055" y="652" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="31" font-weight="700" fill="#fff">المرحلة الأولى</text></g>
 </g>
 </svg>
