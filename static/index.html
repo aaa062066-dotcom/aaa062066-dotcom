@@ -142,7 +142,7 @@ const telegramSdk=document.getElementById('telegram-sdk');if(window.Telegram?.We
   function resize(){if(disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
   function click(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height*2-1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pick,false)[0];if(hit&&hit.object.userData.stage)window.selectStage(hit.object.userData.stage,admin)}
   function pointerDown(e){down={x:e.clientX,y:e.clientY,lastX:e.clientX,moved:false}}
-  function pointerMove(e){if(!down)return;const dx=e.clientX-down.lastX;down.lastX=e.clientX;if(Math.abs(e.clientX-down.x)>7||Math.abs(e.clientY-down.y)>7)down.moved=true;if(down.moved)userRotation+=dx*.008/}
+  function pointerMove(e){if(!down)return;const dx=e.clientX-down.lastX;down.lastX=e.clientX;if(Math.abs(e.clientX-down.x)>7||Math.abs(e.clientY-down.y)>7)down.moved=true;if(down.moved)userRotation+=dx*.008}
   function pointerUp(e){if(!down)return;const moved=down.moved;down=null;if(!moved)click(e)}
   canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",()=>{down=null});
   canvas.addEventListener("keydown",e=>{const n=Number(e.key);if(n>=1&&n<=4){e.preventDefault();window.selectStage(n,admin)}else if(e.key==="Enter"){e.preventDefault();window.selectStage(4,admin)}});
