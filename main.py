@@ -255,6 +255,23 @@ def init_db():
             )
         """)
 
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS item_sections (
+                id TEXT PRIMARY KEY,
+                item_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
+            )
+        """)
+
+        file_columns_existing = {
+            row[1] for row in con.execute("PRAGMA table_info(item_files)").fetchall()
+        }
+        if "section_id" not in file_columns_existing:
+            con.execute("ALTER TABLE item_files ADD COLUMN section_id TEXT")
+
         # Backward-compatible migrations
         item_columns = {
             row[1]
@@ -823,6 +840,100 @@ def delete_item(
     return {"ok": True}
 
 
+@app.get("/api/items/{item_id}/sections")
+def list_item_sections(item_id: str, authorization: str | None = Header(default=None)):
+    get_user(authorization)
+    with db() as con:
+        if not con.execute("SELECT id FROM items WHERE id=?", (item_id,)).fetchone():
+            raise HTTPException(404, "المادة غير موجودة.")
+        rows = con.execute("SELECT id,item_id,title,sort_order FROM item_sections WHERE item_id=? ORDER BY sort_order,title", (item_id,)).fetchall()
+    return {"sections":[dict(row) for row in rows]}
+
+
+@app.post("/api/items/{item_id}/sections")
+def create_item_section(item_id: str, payload: dict = Body(...), authorization: str | None = Header(default=None)):
+    user = get_user(authorization); require_admin(user)
+    title = str(payload.get("title","")).strip()
+    if not title or len(title)>100: raise HTTPException(422,"اسم القسم مطلوب وبحد أقصى 100 حرف.")
+    section_id = uuid.uuid4().hex
+    with db() as con:
+        if not con.execute("SELECT id FROM items WHERE id=?", (item_id,)).fetchone():
+            raise HTTPException(404,"المادة غير موجودة.")
+        order = con.execute("SELECT COUNT(*) FROM item_sections WHERE item_id=?", (item_id,)).fetchone()[0]
+        con.execute("INSERT INTO item_sections(id,item_id,title,sort_order,created_at) VALUES(?,?,?,?,?)",(section_id,item_id,title,(order+1)*10,int(time.time())))
+    return {"ok":True,"section":{"id":section_id,"item_id":item_id,"title":title}}
+
+
+@app.put("/api/sections/{section_id}")
+def rename_item_section(section_id: str, payload: dict = Body(...), authorization: str | None = Header(default=None)):
+    user=get_user(authorization); require_admin(user)
+    title=str(payload.get("title","")).strip()
+    if not title or len(title)>100: raise HTTPException(422,"اسم القسم مطلوب وبحد أقصى 100 حرف.")
+    with db() as con:
+        cur=con.execute("UPDATE item_sections SET title=? WHERE id=?",(title,section_id))
+        if not cur.rowcount: raise HTTPException(404,"القسم غير موجود.")
+    return {"ok":True}
+
+
+@app.delete("/api/sections/{section_id}")
+def delete_item_section(section_id: str, authorization: str | None = Header(default=None)):
+    user=get_user(authorization); require_admin(user)
+    with db() as con:
+        section=con.execute("SELECT id FROM item_sections WHERE id=?",(section_id,)).fetchone()
+        if not section: raise HTTPException(404,"القسم غير موجود.")
+        files=con.execute("SELECT stored_name FROM item_files WHERE section_id=?",(section_id,)).fetchall()
+        con.execute("DELETE FROM item_files WHERE section_id=?",(section_id,))
+        con.execute("DELETE FROM item_sections WHERE id=?",(section_id,))
+    for row in files:
+        try: (UPLOAD_DIR/row["stored_name"]).unlink(missing_ok=True)
+        except OSError: pass
+    return {"ok":True}
+
+
+@app.get("/api/sections/{section_id}/files")
+def list_section_files(section_id: str, authorization: str | None = Header(default=None)):
+    get_user(authorization)
+    with db() as con:
+        if not con.execute("SELECT id FROM item_sections WHERE id=?",(section_id,)).fetchone():
+            raise HTTPException(404,"القسم غير موجود.")
+        rows=con.execute("SELECT * FROM item_files WHERE section_id=? ORDER BY sort_order,created_at",(section_id,)).fetchall()
+    return {"files":[file_dict(row) for row in rows]}
+
+
+@app.post("/api/sections/{section_id}/files")
+async def upload_section_file(section_id: str, file: UploadFile = File(...), position: int | None = Form(default=None), authorization: str | None = Header(default=None)):
+    user=get_user(authorization); require_admin(user)
+    with db() as con:
+        section=con.execute("SELECT id,item_id FROM item_sections WHERE id=?",(section_id,)).fetchone()
+    if not section: raise HTTPException(404,"القسم غير موجود.")
+    original=Path(file.filename or "file").name
+    suffix=Path(original).suffix.lower()
+    allowed={".pdf",".png",".jpg",".jpeg",".webp",".gif",".doc",".docx",".ppt",".pptx",".xls",".xlsx",".txt",".zip",".mp4"}
+    if suffix not in allowed: raise HTTPException(415,"نوع الملف غير مدعوم.")
+    stored=f"{uuid.uuid4().hex}{suffix}"; dest=UPLOAD_DIR/stored; total=0
+    try:
+        with dest.open("wb") as out:
+            while True:
+                chunk=await file.read(1024*1024)
+                if not chunk: break
+                total+=len(chunk)
+                if total>MAX_UPLOAD_SIZE: raise HTTPException(413,"حجم الملف يتجاوز 30 MB.")
+                out.write(chunk)
+    except Exception:
+        dest.unlink(missing_ok=True); raise
+    finally: await file.close()
+    if not total: dest.unlink(missing_ok=True); raise HTTPException(400,"الملف فارغ.")
+    fid=uuid.uuid4().hex
+    with db() as con:
+        current=con.execute("SELECT id FROM item_files WHERE section_id=? ORDER BY sort_order,created_at",(section_id,)).fetchall()
+        at=max(1,min(int(position or len(current)+1),len(current)+1))
+        for i,row in enumerate(current,1):
+            con.execute("UPDATE item_files SET sort_order=? WHERE id=?",( (i+1 if i>=at else i)*10,row["id"]))
+        con.execute("""INSERT INTO item_files(id,item_id,section_id,display_name,stored_name,content_type,file_size,sort_order,created_at)
+                       VALUES(?,?,?,?,?,?,?,?,?)""",(fid,section["item_id"],section_id,Path(original).stem[:160],stored,file.content_type or "application/octet-stream",total,at*10,int(time.time())))
+    return {"ok":True,"file":{"id":fid,"name":Path(original).stem[:160]}}
+
+
 @app.get("/api/admin/status")
 def admin_status(
     authorization: str | None = Header(default=None)
@@ -896,7 +1007,7 @@ def list_item_files(
         rows = con.execute("""
             SELECT *
             FROM item_files
-            WHERE item_id=?
+            WHERE item_id=? AND section_id IS NULL
             ORDER BY sort_order ASC, created_at ASC
         """, (item_id,)).fetchall()
 
@@ -1019,7 +1130,7 @@ async def upload_item_file(
         current = con.execute("""
             SELECT id,sort_order
             FROM item_files
-            WHERE item_id=?
+            WHERE item_id=? AND section_id IS NULL
             ORDER BY sort_order,created_at
         """, (item_id,)).fetchall()
 
