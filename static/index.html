@@ -232,6 +232,14 @@ async function moveFile(fileId,itemId,currentPosition){const answer=prompt('اك
 function openFile(fileId){const url=new URL(`/api/files/${encodeURIComponent(fileId)}/preview`,window.location.origin);url.searchParams.set('auth',initData);const target=url.toString();const opened=window.open(target,'_blank');if(!opened){if(tg&&typeof tg.openLink==='function')tg.openLink(target);else toast('تعذّر فتح نافذة الملف. اسمح بفتح النوافذ المنبثقة ثم أعد المحاولة.')}}
 async function removeFile(fileId,itemId){if(!state.isAdmin||!confirm(T('files.deleteConfirm','هل تريد حذف هذا الملف نهائياً؟')))return;try{await api(`/api/files/${encodeURIComponent(fileId)}`,{method:'DELETE'});toast(T('files.deleted','تم حذف الملف'));await loadItemFiles(itemId,true)}catch(e){toast(e.message)}}
 function searchItems(q){const value=q.trim().toLowerCase();if(!value){goHome();return}const found=state.items.filter(x=>['subject','lab'].includes(x.category)&&(x.title_ar+' '+x.title_en).toLowerCase().includes(value));setCompact(true);document.getElementById('main').innerHTML=`<div class="section-head"><h2>${T('search.heading','🔎 نتائج البحث · SEARCH RESULTS')}</h2></div><div class="panel">${found.length?found.map(itemRow).join(''):'<div class="empty">'+T('search.empty','لا توجد نتائج مطابقة.')+'</div>'}</div>`;bindOpenItems()}
+function renderAdminStages(){
+ if(!state.isAdmin)return;
+ state.adminMode=true;state.currentCourseId=null;setCompact(true);
+ const cards=STAGES.map(n=>'<button class="admin-category" onclick="selectStage('+n+',true)"><span class="grow"><strong>'+escapeHtml(stageName(n))+'</strong><div class="hint">'+T('admin.stageLabel','⚙️ إدارة المرحلة · STAGE MANAGEMENT')+'</div></span><span>إدارة ←</span></button>').join('');
+ document.getElementById('main').innerHTML='<div class="section-head"><div><button class="back" onclick="goHome()">← الرئيسية</button><h2>'+T('admin.heading','⚙ إدارة المنصة · ADMIN CONTROL')+'</h2></div><span>ADMIN</span></div><div class="panel">'+cards+'</div><button class="secondary" style="width:100%;margin-top:12px" onclick="showUiTextEditor()">تخصيص نصوص الواجهة</button>';
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+ const nav=document.getElementById('admin-nav');if(nav)nav.classList.add('active');
+}
 function showAdmin(){if(!state.isAdmin)return;state.adminMode=true;renderAdminStages()}
 function showUiTextEditor(){
  if(!state.isAdmin)return;
