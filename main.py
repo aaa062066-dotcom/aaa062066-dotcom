@@ -649,7 +649,12 @@ def bootstrap(
     except (TypeError, ValueError, json.JSONDecodeError):
         ui_texts = {}
 
+    with db() as con:
+        deleted_rows = con.execute("SELECT key FROM settings WHERE key LIKE 'deleted_category:%' AND value='1'").fetchall()
+    deleted_categories = [":".join(row["key"].split(":")[1:]) for row in deleted_rows]
+
     return {
+        "deleted_categories": deleted_categories,
         "ui_texts": ui_texts,
         "user": {
             "id": user["id"],
@@ -854,6 +859,76 @@ def delete_item(
             pass
 
     return {"ok": True}
+
+
+@app.get("/api/categories/{category}/summary")
+def category_delete_summary(
+    category: str,
+    stage: int = Query(..., ge=1, le=4),
+    authorization: str | None = Header(default=None),
+):
+    user = get_user(authorization)
+    require_admin(user)
+    if category not in {"subject", "lab"}:
+        raise HTTPException(404, "القسم غير موجود.")
+    with db() as con:
+        item_count = con.execute(
+            "SELECT COUNT(*) FROM items WHERE stage=? AND category=?",
+            (stage, category)
+        ).fetchone()[0]
+        file_count = con.execute("""
+            SELECT COUNT(*) FROM item_files f
+            JOIN items i ON i.id=f.item_id
+            WHERE i.stage=? AND i.category=?
+        """, (stage, category)).fetchone()[0]
+    return {"item_count": item_count, "file_count": file_count}
+
+
+@app.delete("/api/categories/{category}")
+def delete_category(
+    category: str,
+    stage: int = Query(..., ge=1, le=4),
+    authorization: str | None = Header(default=None),
+):
+    user = get_user(authorization)
+    require_admin(user)
+    if category not in {"subject", "lab"}:
+        raise HTTPException(404, "القسم غير موجود.")
+
+    with db() as con:
+        items = con.execute(
+            "SELECT id FROM items WHERE stage=? AND category=?",
+            (stage, category)
+        ).fetchall()
+        item_ids = [row["id"] for row in items]
+        if item_ids:
+            placeholders = ",".join("?" for _ in item_ids)
+            files = con.execute(
+                f"SELECT stored_name FROM item_files WHERE item_id IN ({placeholders})",
+                item_ids
+            ).fetchall()
+            file_count = len(files)
+            con.execute(f"DELETE FROM item_files WHERE item_id IN ({placeholders})", item_ids)
+            con.execute(f"DELETE FROM item_sections WHERE item_id IN ({placeholders})", item_ids)
+            con.execute(f"DELETE FROM items WHERE id IN ({placeholders})", item_ids)
+        else:
+            files = []
+            file_count = 0
+
+        hidden_key = f"deleted_category:{stage}:{category}"
+        con.execute(
+            "INSERT INTO settings(key,value) VALUES(?, '1') "
+            "ON CONFLICT(key) DO UPDATE SET value='1'",
+            (hidden_key,)
+        )
+
+    for row in files:
+        try:
+            (UPLOAD_DIR / row["stored_name"]).unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    return {"ok": True, "item_count": len(items), "file_count": file_count}
 
 
 @app.get("/api/items/{item_id}/sections")
