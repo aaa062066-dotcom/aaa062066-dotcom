@@ -229,6 +229,16 @@ def init_db():
         """)
 
         con.execute("""
+            CREATE TABLE IF NOT EXISTS courses (
+                id TEXT PRIMARY KEY,
+                stage INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL
+            )
+        """)
+
+        con.execute("""
             CREATE TABLE IF NOT EXISTS item_files (
                 id TEXT PRIMARY KEY,
                 item_id TEXT NOT NULL,
@@ -292,6 +302,9 @@ def init_db():
                 ADD COLUMN stage INTEGER NOT NULL DEFAULT 3
             """)
 
+        if "course_id" not in item_columns:
+            con.execute("ALTER TABLE items ADD COLUMN course_id TEXT")
+
         file_columns = {
             row[1]
             for row in con.execute(
@@ -346,6 +359,22 @@ def init_db():
                 (*item, 3, now)
                 for item in DEFAULT_ITEMS
             ])
+
+
+        # Seed two courses for each stage and migrate all existing items
+        # into the first course without changing their files or sections.
+        now = int(time.time())
+        for stage_number in range(1, 5):
+            count_courses = con.execute("SELECT COUNT(*) FROM courses WHERE stage=?", (stage_number,)).fetchone()[0]
+            if count_courses == 0:
+                con.executemany(
+                    "INSERT INTO courses(id,stage,name,sort_order,created_at) VALUES(?,?,?,?,?)",
+                    [(f"stage-{stage_number}-course-1", stage_number, "الكورس الأول", 10, now),
+                     (f"stage-{stage_number}-course-2", stage_number, "الكورس الثاني", 20, now)]
+                )
+            first = con.execute("SELECT id FROM courses WHERE stage=? ORDER BY sort_order,id LIMIT 1", (stage_number,)).fetchone()
+            if first:
+                con.execute("UPDATE items SET course_id=? WHERE stage=? AND (course_id IS NULL OR course_id='')", (first["id"], stage_number))
 
 
 # =========================================================
@@ -574,6 +603,8 @@ class ItemInput(BaseModel):
         le=4
     )
 
+    course_id: str | None = Field(default=None, min_length=3, max_length=80)
+
 
 class TelegramUploadSessionInput(BaseModel):
 
@@ -636,8 +667,9 @@ def bootstrap(
         rows = con.execute("""
             SELECT *
             FROM items
-            ORDER BY stage, category, sort_order, title_ar
+            ORDER BY stage, course_id, category, sort_order, title_ar
         """).fetchall()
+        courses = con.execute("SELECT id,stage,name,sort_order FROM courses ORDER BY stage,sort_order,id").fetchall()
         ui_row = con.execute(
             "SELECT value FROM settings WHERE key='ui_texts'"
         ).fetchone()
@@ -666,6 +698,7 @@ def bootstrap(
             item_dict(row)
             for row in rows
         ],
+        "courses": [dict(row) for row in courses],
     }
 
 
@@ -738,24 +771,19 @@ def create_item(
                 "This item ID already exists."
             )
 
+        course_id = payload.course_id
+        if not course_id:
+            course = con.execute("SELECT id FROM courses WHERE stage=? ORDER BY sort_order,id LIMIT 1", (payload.stage,)).fetchone()
+            course_id = course["id"] if course else None
+        if not con.execute("SELECT id FROM courses WHERE id=? AND stage=?", (course_id, payload.stage)).fetchone():
+            raise HTTPException(422, "اختر كورساً صحيحاً تابعاً للمرحلة.")
         con.execute("""
             INSERT INTO items
-            (
-                id,title_ar,title_en,category,icon,
-                description,url,sort_order,stage,updated_at
-            )
-            VALUES (?,?,?,?,?,?,?,?,?,?)
+            (id,title_ar,title_en,category,icon,description,url,sort_order,stage,updated_at,course_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)
         """, (
-            payload.id,
-            payload.title_ar,
-            payload.title_en,
-            payload.category,
-            payload.icon,
-            payload.description,
-            payload.url,
-            payload.sort_order,
-            payload.stage,
-            now
+            payload.id,payload.title_ar,payload.title_en,payload.category,payload.icon,
+            payload.description,payload.url,payload.sort_order,payload.stage,now,course_id
         ))
 
     return {"ok": True}
@@ -785,22 +813,20 @@ def update_item(
 
     with db() as con:
 
+        course_id = payload.course_id
+        if not course_id:
+            course = con.execute("SELECT id FROM courses WHERE stage=? ORDER BY sort_order,id LIMIT 1", (payload.stage,)).fetchone()
+            course_id = course["id"] if course else None
+        if not con.execute("SELECT id FROM courses WHERE id=? AND stage=?", (course_id, payload.stage)).fetchone():
+            raise HTTPException(422, "اختر كورساً صحيحاً تابعاً للمرحلة.")
         cur = con.execute("""
             UPDATE items
-            SET title_ar=?,title_en=?,category=?,icon=?,
-                description=?,url=?,sort_order=?,stage=?,updated_at=?
+            SET title_ar=?,title_en=?,category=?,icon=?,description=?,url=?,sort_order=?,stage=?,updated_at=?,course_id=?
             WHERE id=?
         """, (
-            payload.title_ar,
-            payload.title_en,
-            payload.category,
-            payload.icon,
-            payload.description,
-            payload.url,
-            payload.sort_order,
-            payload.stage,
-            int(time.time()),
-            item_id
+            payload.title_ar,payload.title_en,payload.category,payload.icon,
+            payload.description,payload.url,payload.sort_order,payload.stage,
+            int(time.time()),course_id,item_id
         ))
 
         if cur.rowcount == 0:
@@ -865,6 +891,7 @@ def delete_item(
 def category_delete_summary(
     category: str,
     stage: int = Query(..., ge=1, le=4),
+    course_id: str = Query(..., min_length=3, max_length=80),
     authorization: str | None = Header(default=None),
 ):
     user = get_user(authorization)
@@ -872,15 +899,16 @@ def category_delete_summary(
     if category not in {"subject", "lab"}:
         raise HTTPException(404, "القسم غير موجود.")
     with db() as con:
+        if not con.execute("SELECT id FROM courses WHERE id=? AND stage=?", (course_id, stage)).fetchone():
+            raise HTTPException(404, "الكورس غير موجود.")
         item_count = con.execute(
-            "SELECT COUNT(*) FROM items WHERE stage=? AND category=?",
-            (stage, category)
+            "SELECT COUNT(*) FROM items WHERE stage=? AND course_id=? AND category=?",
+            (stage, course_id, category)
         ).fetchone()[0]
         file_count = con.execute("""
-            SELECT COUNT(*) FROM item_files f
-            JOIN items i ON i.id=f.item_id
-            WHERE i.stage=? AND i.category=?
-        """, (stage, category)).fetchone()[0]
+            SELECT COUNT(*) FROM item_files f JOIN items i ON i.id=f.item_id
+            WHERE i.stage=? AND i.course_id=? AND i.category=?
+        """, (stage, course_id, category)).fetchone()[0]
     return {"item_count": item_count, "file_count": file_count}
 
 
@@ -888,6 +916,7 @@ def category_delete_summary(
 def delete_category(
     category: str,
     stage: int = Query(..., ge=1, le=4),
+    course_id: str = Query(..., min_length=3, max_length=80),
     authorization: str | None = Header(default=None),
 ):
     user = get_user(authorization)
@@ -896,9 +925,11 @@ def delete_category(
         raise HTTPException(404, "القسم غير موجود.")
 
     with db() as con:
+        if not con.execute("SELECT id FROM courses WHERE id=? AND stage=?", (course_id, stage)).fetchone():
+            raise HTTPException(404, "الكورس غير موجود.")
         items = con.execute(
-            "SELECT id FROM items WHERE stage=? AND category=?",
-            (stage, category)
+            "SELECT id FROM items WHERE stage=? AND course_id=? AND category=?",
+            (stage, course_id, category)
         ).fetchall()
         item_ids = [row["id"] for row in items]
         if item_ids:
@@ -929,6 +960,40 @@ def delete_category(
             pass
 
     return {"ok": True, "item_count": len(items), "file_count": file_count}
+
+
+@app.get("/api/courses")
+def list_courses(stage: int = Query(..., ge=1, le=4), authorization: str | None = Header(default=None)):
+    get_user(authorization)
+    with db() as con:
+        rows = con.execute("SELECT id,stage,name,sort_order FROM courses WHERE stage=? ORDER BY sort_order,id", (stage,)).fetchall()
+    return {"courses": [dict(row) for row in rows]}
+
+
+@app.delete("/api/courses/{course_id}")
+def delete_course(course_id: str, authorization: str | None = Header(default=None)):
+    user = get_user(authorization)
+    require_admin(user)
+    with db() as con:
+        course = con.execute("SELECT id FROM courses WHERE id=?", (course_id,)).fetchone()
+        if not course:
+            raise HTTPException(404, "الكورس غير موجود.")
+        item_ids = [row["id"] for row in con.execute("SELECT id FROM items WHERE course_id=?", (course_id,)).fetchall()]
+        stored_files = con.execute("""
+            SELECT f.stored_name FROM item_files f JOIN items i ON i.id=f.item_id
+            WHERE i.course_id=?
+        """, (course_id,)).fetchall()
+        con.execute("DELETE FROM telegram_upload_sessions WHERE item_id IN (SELECT id FROM items WHERE course_id=?)", (course_id,))
+        con.execute("DELETE FROM item_files WHERE item_id IN (SELECT id FROM items WHERE course_id=?)", (course_id,))
+        con.execute("DELETE FROM item_sections WHERE item_id IN (SELECT id FROM items WHERE course_id=?)", (course_id,))
+        con.execute("DELETE FROM items WHERE course_id=?", (course_id,))
+        con.execute("DELETE FROM courses WHERE id=?", (course_id,))
+    for row in stored_files:
+        try:
+            (UPLOAD_DIR / row["stored_name"]).unlink(missing_ok=True)
+        except OSError:
+            pass
+    return {"ok": True, "item_count": len(item_ids), "file_count": len(stored_files)}
 
 
 @app.get("/api/items/{item_id}/sections")
