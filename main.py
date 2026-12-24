@@ -272,6 +272,12 @@ def init_db():
         if "section_id" not in file_columns_existing:
             con.execute("ALTER TABLE item_files ADD COLUMN section_id TEXT")
 
+        session_columns_existing = {
+            row[1] for row in con.execute("PRAGMA table_info(telegram_upload_sessions)").fetchall()
+        }
+        if "section_id" not in session_columns_existing:
+            con.execute("ALTER TABLE telegram_upload_sessions ADD COLUMN section_id TEXT")
+
         # Backward-compatible migrations
         item_columns = {
             row[1]
@@ -579,6 +585,12 @@ class TelegramUploadSessionInput(BaseModel):
     position: int = Field(
         ge=1,
         le=10000
+    )
+
+    section_id: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=80
     )
 
 
@@ -1234,15 +1246,24 @@ def create_telegram_upload_session(
                 "المادة أو المختبر غير موجود."
             )
 
-        count = con.execute(
-            "SELECT COUNT(*) FROM item_files WHERE item_id=? AND section_id IS NULL",
-            (payload.item_id,)
-        ).fetchone()[0]
+        if payload.section_id:
+            section = con.execute(
+                "SELECT id FROM item_sections WHERE id=? AND item_id=?",
+                (payload.section_id, payload.item_id)
+            ).fetchone()
+            if not section:
+                raise HTTPException(404, "القسم غير موجود داخل هذه المادة.")
+            count = con.execute(
+                "SELECT COUNT(*) FROM item_files WHERE section_id=?",
+                (payload.section_id,)
+            ).fetchone()[0]
+        else:
+            count = con.execute(
+                "SELECT COUNT(*) FROM item_files WHERE item_id=? AND section_id IS NULL",
+                (payload.item_id,)
+            ).fetchone()[0]
 
-        position = min(
-            payload.position,
-            count + 1
-        )
+        position = min(payload.position, count + 1)
 
         token = secrets.token_urlsafe(32)
 
@@ -1252,14 +1273,15 @@ def create_telegram_upload_session(
         con.execute("""
             INSERT INTO telegram_upload_sessions
             (
-                token,admin_id,item_id,position,
+                token,admin_id,item_id,section_id,position,
                 expires_at,used,created_at
             )
-            VALUES (?,?,?,?,?,0,?)
+            VALUES (?,?,?,?,?,?,0,?)
         """, (
             token,
             int(user["id"]),
             payload.item_id,
+            payload.section_id,
             position,
             expires_at,
             now
@@ -1457,14 +1479,20 @@ async def complete_telegram_upload(
                     "جلسة الرفع غير صالحة أو مستخدمة."
                 )
 
-            current = con.execute("""
-                SELECT id
-                FROM item_files
-                WHERE item_id=? AND section_id IS NULL
-                ORDER BY sort_order ASC, created_at ASC
-            """, (
-                session["item_id"],
-            )).fetchall()
+            if session["section_id"]:
+                current = con.execute("""
+                    SELECT id
+                    FROM item_files
+                    WHERE section_id=?
+                    ORDER BY sort_order ASC, created_at ASC
+                """, (session["section_id"],)).fetchall()
+            else:
+                current = con.execute("""
+                    SELECT id
+                    FROM item_files
+                    WHERE item_id=? AND section_id IS NULL
+                    ORDER BY sort_order ASC, created_at ASC
+                """, (session["item_id"],)).fetchall()
 
             insert_at = max(
                 1,
@@ -1496,13 +1524,14 @@ async def complete_telegram_upload(
             con.execute("""
                 INSERT INTO item_files
                 (
-                    id,item_id,display_name,stored_name,
+                    id,item_id,section_id,display_name,stored_name,
                     content_type,file_size,sort_order,created_at
                 )
-                VALUES (?,?,?,?,?,?,?,?)
+                VALUES (?,?,?,?,?,?,?,?,?)
             """, (
                 file_id,
                 session["item_id"],
+                session["section_id"],
                 clean_name,
                 stored_name,
                 content_type,
