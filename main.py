@@ -1231,7 +1231,7 @@ def create_telegram_upload_session(
             )
 
         count = con.execute(
-            "SELECT COUNT(*) FROM item_files WHERE item_id=?",
+            "SELECT COUNT(*) FROM item_files WHERE item_id=? AND section_id IS NULL",
             (payload.item_id,)
         ).fetchone()[0]
 
@@ -1456,7 +1456,7 @@ async def complete_telegram_upload(
             current = con.execute("""
                 SELECT id
                 FROM item_files
-                WHERE item_id=?
+                WHERE item_id=? AND section_id IS NULL
                 ORDER BY sort_order ASC, created_at ASC
             """, (
                 session["item_id"],
@@ -1615,7 +1615,7 @@ def reorder_item_file(
     with db() as con:
 
         selected = con.execute(
-            "SELECT id,item_id FROM item_files WHERE id=?",
+            "SELECT id,item_id,section_id FROM item_files WHERE id=?",
             (file_id,)
         ).fetchone()
 
@@ -1628,10 +1628,11 @@ def reorder_item_file(
         rows = con.execute("""
             SELECT id
             FROM item_files
-            WHERE item_id=?
+            WHERE item_id=? AND section_id IS ?
             ORDER BY sort_order,created_at
         """, (
             selected["item_id"],
+            selected["section_id"],
         )).fetchall()
 
         ids = [
@@ -1726,7 +1727,7 @@ def delete_item_file(
     with db() as con:
 
         row = con.execute(
-            "SELECT stored_name,item_id FROM item_files WHERE id=?",
+            "SELECT stored_name,item_id,section_id FROM item_files WHERE id=?",
             (file_id,)
         ).fetchone()
 
@@ -1746,9 +1747,9 @@ def delete_item_file(
         remaining = con.execute("""
             SELECT id
             FROM item_files
-            WHERE item_id=?
+            WHERE item_id=? AND section_id IS ?
             ORDER BY sort_order,created_at
-        """, (item_id,)).fetchall()
+        """, (item_id,row["section_id"])).fetchall()
 
         for index, current in enumerate(
             remaining,
