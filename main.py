@@ -826,6 +826,10 @@ def delete_item(
             "DELETE FROM item_files WHERE item_id=?",
             (item_id,)
         )
+        con.execute(
+            "DELETE FROM item_sections WHERE item_id=?",
+            (item_id,)
+        )
 
     for row in rows:
 
