@@ -915,7 +915,7 @@ def delete_category(
             files = []
             file_count = 0
 
-        hidden_key = f"deleted_category:{stage}:{category}"
+        hidden_key = f"deleted_category:{stage}:{course_id}:{category}"
         con.execute(
             "INSERT INTO settings(key,value) VALUES(?, '1') "
             "ON CONFLICT(key) DO UPDATE SET value='1'",
