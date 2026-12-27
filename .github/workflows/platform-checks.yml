@@ -1,0 +1,67 @@
+name: UASE Platform Checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "main.py"
+      - "static/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".github/workflows/platform-checks.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "main.py"
+      - "static/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".github/workflows/platform-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  app-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install application and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt httpx
+
+      - name: Test FastAPI startup, health endpoint, and static site
+        env:
+          DATA_DIR: ${{ runner.temp }}/uase-test-data
+          DATABASE_PATH: ${{ runner.temp }}/uase-test-data/uase.db
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          import main
+
+          with TestClient(main.app) as client:
+              health = client.get("/health")
+              assert health.status_code == 200, health.text
+              assert health.json().get("ok") is True, health.text
+
+              home = client.get("/")
+              assert home.status_code == 200, home.text
+              assert "text/html" in home.headers.get("content-type", "")
+
+              static = client.get("/static/index.html")
+              assert static.status_code == 200, static.text
+              assert "text/html" in static.headers.get("content-type", "")
+
+          print("PASS: FastAPI startup, /health, /, and /static/index.html")
+          PY
+
+      - name: Build production Docker image
+        run: docker build --tag uase-platform-check .
