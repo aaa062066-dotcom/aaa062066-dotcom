@@ -52,6 +52,26 @@ jobs:
               assert health.status_code == 200, health.text
               assert health.json().get("ok") is True, health.text
 
+              # Startup must repair partial course initialization for all stages.
+              with main.db() as con:
+                  for stage in range(1, 5):
+                      names = {
+                          row["name"]
+                          for row in con.execute(
+                              "SELECT name FROM courses WHERE stage=?",
+                              (stage,),
+                          ).fetchall()
+                      }
+                      assert {"الكورس الأول", "الكورس الثاني"} <= names, (stage, names)
+                  invalid_items = con.execute("""
+                      SELECT COUNT(*) FROM items i
+                      WHERE i.course_id IS NULL OR NOT EXISTS (
+                          SELECT 1 FROM courses c
+                          WHERE c.id=i.course_id AND c.stage=i.stage
+                      )
+                  """).fetchone()[0]
+                  assert invalid_items == 0, invalid_items
+
               home = client.get("/")
               assert home.status_code == 200, home.text
               assert "text/html" in home.headers.get("content-type", "")
