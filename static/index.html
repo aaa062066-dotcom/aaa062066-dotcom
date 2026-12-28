@@ -93,6 +93,28 @@
 @media(max-width:430px){.real-3d-pyramid{width:100%;height:clamp(410px,58vh,510px);margin:0 auto 8px}}
 
 
+    /* Vertical expandable stage navigation for compact screens */
+    .stage-list{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px}
+    .stage-accordion{overflow:hidden;border:1px solid #315f7e;border-radius:15px;background:linear-gradient(145deg,#183b56,#102638 78%);box-shadow:0 7px 18px #0002}
+    .stage-summary{list-style:none;display:flex;align-items:center;gap:11px;min-height:68px;padding:13px 14px;cursor:pointer;user-select:none}
+    .stage-summary::-webkit-details-marker{display:none}
+    .stage-index{flex:0 0 42px;display:grid;place-items:center;height:42px;border-radius:12px;background:#24516e;color:#8bdcff;font-size:20px;font-weight:900}
+    .stage-summary-title{flex:1;min-width:0;font-size:14px;font-weight:850;line-height:1.5}
+    .stage-summary-count{font-size:10px;color:#a9cde2;white-space:nowrap}
+    .stage-chevron{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#214760;color:#bceaff;font-size:18px;transition:transform .2s ease}
+    .stage-accordion[open] .stage-chevron{transform:rotate(180deg)}
+    .stage-accordion[open] .stage-summary{border-bottom:1px solid #31536b;background:#1a405c}
+    .stage-course-list{padding:7px 10px 10px}
+    .stage-course-row{display:flex;align-items:center;gap:8px;margin:6px 0;padding:8px;border:1px solid #2b5876;border-radius:11px;background:#0c2132}
+    .stage-course-open{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:right;border:0;background:transparent;color:#eef7ff;padding:5px}
+    .stage-course-icon{font-size:19px}
+    .stage-course-name{flex:1;min-width:0;font-size:13px;font-weight:750;overflow-wrap:anywhere}
+    .stage-course-arrow{color:#83d3fa;font-size:16px}
+    .stage-course-delete{padding:7px 9px;font-size:11px}
+    .stage-empty{margin:0;padding:12px 8px;color:#a8bfd1;font-size:12px;text-align:center}
+    @media(max-width:390px){.stage-summary{gap:8px;padding:11px 10px;min-height:62px}.stage-index{flex-basis:37px;height:37px;font-size:18px}.stage-summary-title{font-size:13px}.stage-summary-count{font-size:9px}.stage-course-list{padding:6px 7px 8px}}
+    @media(prefers-reduced-motion:reduce){.stage-chevron{transition:none}}
+
     /* Clean responsive stage-card navigation */
     .stage-grid{margin:14px 0 18px;gap:13px}
     .stage-card{min-height:164px;padding:16px;text-align:right;border:1px solid #315f7e;border-radius:18px;background:linear-gradient(150deg,#1b405d 0%,#11283c 72%);box-shadow:0 8px 22px #0002;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
@@ -205,13 +227,16 @@ async function mountStagePyramid(){
  }catch(error){console.error("3D pyramid initialization failed:",error);loading.hidden=true;fallback.hidden=false}
 }
 function stageCardsMarkup(admin=false){
- const cards=STAGES.map(n=>{
-  const count=state.courses.filter(c=>Number(c.stage)===n).length;
-  return '<button class="tile stage-card" type="button" onclick="selectStage('+n+','+(admin?'true':'false')+')"><span class="stage-card-top"><span class="stage-index">0'+n+'</span><span class="stage-arrow">←</span></span><strong>'+escapeHtml(stageName(n))+'</strong><small>STAGE 0'+n+'</small><span class="count">'+count+' كورسات</span></button>';
+ const rows=STAGES.map(n=>{
+  const courses=state.courses.filter(c=>Number(c.stage)===n).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+  const courseRows=courses.map(c=>'<div class="stage-course-row"><button class="stage-course-open" type="button" onclick="openStageCourse('+n+',\''+safeId(c.id)+'\','+(admin?'true':'false')+')"><span class="stage-course-icon">📘</span><span class="stage-course-name">'+escapeHtml(c.name)+'</span><span class="stage-course-arrow">←</span></button>'+(admin?'<button class="danger stage-course-delete" type="button" onclick="deleteStageCourse('+n+',\''+safeId(c.id)+'\')">حذف</button>':'')+'</div>').join('');
+  return '<details class="stage-accordion"><summary class="stage-summary"><span class="stage-index">0'+n+'</span><span class="stage-summary-title">'+escapeHtml(stageName(n))+'</span><span class="stage-summary-count">'+courses.length+' كورسات</span><span class="stage-chevron" aria-hidden="true">⌄</span></summary><div class="stage-course-list">'+(courseRows||'<p class="stage-empty">لا توجد كورسات في هذه المرحلة.</p>')+'</div></details>';
  }).join('');
- return '<div class="grid stage-grid">'+cards+'</div>';
+ return '<div class="stage-list">'+rows+'</div>';
 }
-function homeMarkup(){return '<div class="section-head"><div><h2>'+T('home.heading','🎓 منصة نظم الطائرات بدون طيار · SELECT YOUR STAGE')+'</h2><p class="hint" style="margin:7px 0 0">'+T('home.hint','اختر المرحلة الدراسية للدخول إلى المواد النظرية والمختبرات.')+'</p></div><span>STUDY PATH</span></div>'+stageCardsMarkup(false)+'<div class="footer">'+T('home.footer','UASE · ENGINEERING EXCELLENCE IN AVIATION')+'</div>'}
+function openStageCourse(stage,courseId,admin){state.stage=stage;state.adminMode=!!admin;state.currentCourseId=courseId;setCompact(true);if(state.adminMode)renderAdminCategories();else renderStudentCategories()}
+function deleteStageCourse(stage,courseId){state.stage=stage;state.adminMode=true;state.currentCourseId=null;deleteCourse(courseId)}
+function homeMarkup(){return '<div class="section-head"><div><h2>'+T('home.heading','🎓 منصة نظم الطائرات بدون طيار · SELECT YOUR STAGE')+'</h2><p class="hint" style="margin:7px 0 0">افتح المرحلة لعرض الكورسات التابعة لها.</p></div><span>STUDY PATH</span></div>'+stageCardsMarkup(false)+'<div class="footer">'+T('home.footer','UASE · ENGINEERING EXCELLENCE IN AVIATION')+'</div>'}
 function stageName(n){return T('stage.'+n,['🎓 المرحلة الأولى · STAGE 1','🎓 المرحلة الثانية · STAGE 2','🎓 المرحلة الثالثة · STAGE 3','🎓 المرحلة الرابعة · STAGE 4'][n-1]||'')}
 function stageItems(){return state.items.filter(x=>Number(x.stage||3)===state.stage&&x.course_id===state.currentCourseId)}
 function categoryItems(category){return stageItems().filter(x=>x.category===category).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.title_ar.localeCompare(b.title_ar,'ar'))}
@@ -258,7 +283,7 @@ function searchItems(q){const value=q.trim().toLowerCase();if(!value){goHome();r
 function renderAdminStages(){
  if(!state.isAdmin)return;
  state.adminMode=true;state.currentCourseId=null;setCompact(true);
- document.getElementById('main').innerHTML='<div class="section-head"><div><button class="back" onclick="goHome()">← الرئيسية</button><h2>'+T('admin.heading','⚙ إدارة المنصة · ADMIN CONTROL')+'</h2><p class="hint" style="margin:7px 0 0">اختر المرحلة لإدارة كورساتها وملفاتها.</p></div><span>ADMIN</span></div>'+stageCardsMarkup(true)+'<button class="secondary" style="width:100%;margin-top:12px" onclick="showUiTextEditor()">تخصيص نصوص الواجهة</button>';
+ document.getElementById('main').innerHTML='<div class="section-head"><div><button class="back" onclick="goHome()">← الرئيسية</button><h2>'+T('admin.heading','⚙ إدارة المنصة · ADMIN CONTROL')+'</h2><p class="hint" style="margin:7px 0 0">افتح المرحلة لعرض كورساتها وإدارة محتواها.</p></div><span>ADMIN</span></div>'+stageCardsMarkup(true)+'<button class="secondary" style="width:100%;margin-top:12px" onclick="showUiTextEditor()">تخصيص نصوص الواجهة</button>';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
  const nav=document.getElementById('admin-nav');if(nav)nav.classList.add('active');
 }
