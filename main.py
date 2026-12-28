@@ -361,20 +361,55 @@ def init_db():
             ])
 
 
-        # Seed two courses for each stage and migrate all existing items
-        # into the first course without changing their files or sections.
+        # Ensure both standard courses exist for every stage, even when a
+        # previous/partial database initialization created only one course.
+        # Keep existing course IDs and all uploaded files/sections intact.
         now = int(time.time())
         for stage_number in range(1, 5):
-            count_courses = con.execute("SELECT COUNT(*) FROM courses WHERE stage=?", (stage_number,)).fetchone()[0]
-            if count_courses == 0:
-                con.executemany(
+            for course_number, course_name, sort_order in (
+                (1, "الكورس الأول", 10),
+                (2, "الكورس الثاني", 20),
+            ):
+                existing = con.execute(
+                    "SELECT id FROM courses WHERE stage=? AND name=? LIMIT 1",
+                    (stage_number, course_name),
+                ).fetchone()
+                if existing:
+                    continue
+
+                course_id = f"stage-{stage_number}-course-{course_number}"
+                id_taken = con.execute(
+                    "SELECT id FROM courses WHERE id=?",
+                    (course_id,),
+                ).fetchone()
+                if id_taken:
+                    course_id = uuid.uuid4().hex
+
+                con.execute(
                     "INSERT INTO courses(id,stage,name,sort_order,created_at) VALUES(?,?,?,?,?)",
-                    [(f"stage-{stage_number}-course-1", stage_number, "الكورس الأول", 10, now),
-                     (f"stage-{stage_number}-course-2", stage_number, "الكورس الثاني", 20, now)]
+                    (course_id, stage_number, course_name, sort_order, now),
                 )
-            first = con.execute("SELECT id FROM courses WHERE stage=? ORDER BY sort_order,id LIMIT 1", (stage_number,)).fetchone()
+
+            first = con.execute(
+                "SELECT id FROM courses WHERE stage=? ORDER BY sort_order,id LIMIT 1",
+                (stage_number,),
+            ).fetchone()
             if first:
-                con.execute("UPDATE items SET course_id=? WHERE stage=? AND (course_id IS NULL OR course_id='')", (first["id"], stage_number))
+                # Repair missing or cross-stage course references without
+                # touching item files, sections, or their stored file bytes.
+                con.execute("""
+                    UPDATE items
+                    SET course_id=?
+                    WHERE stage=?
+                      AND (
+                        course_id IS NULL
+                        OR course_id=''
+                        OR NOT EXISTS (
+                            SELECT 1 FROM courses c
+                            WHERE c.id=items.course_id AND c.stage=items.stage
+                        )
+                      )
+                """, (first["id"], stage_number))
 
 
 # =========================================================
