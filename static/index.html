@@ -92,6 +92,22 @@
 .real-3d-pyramid .pyramid-3d-fallback{padding:10px;text-align:center;color:#ffdda0;font-size:12px}
 @media(max-width:430px){.real-3d-pyramid{width:100%;height:clamp(410px,58vh,510px);margin:0 auto 8px}}
 
+
+    /* Clean responsive stage-card navigation */
+    .stage-grid{margin:14px 0 18px;gap:13px}
+    .stage-card{min-height:164px;padding:16px;text-align:right;border:1px solid #315f7e;border-radius:18px;background:linear-gradient(150deg,#1b405d 0%,#11283c 72%);box-shadow:0 8px 22px #0002;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+    .stage-card:hover{transform:translateY(-3px);border-color:#70c9f2;box-shadow:0 12px 26px #0004}
+    .stage-card:active{transform:scale(.985)}
+    .stage-card:focus-visible{outline:2px solid #8bdcff;outline-offset:3px}
+    .stage-card-top{display:flex;align-items:center;justify-content:space-between}
+    .stage-index{font-size:27px;font-weight:900;line-height:1;color:#83d3fa;letter-spacing:1px}
+    .stage-arrow{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#24516e;color:#dff5ff;font-size:15px}
+    .stage-card strong{font-size:15px;line-height:1.55;margin-top:4px}
+    .stage-card small{font-size:10px;color:#9fc3dc;letter-spacing:1.5px;text-align:right}
+    .stage-card .count{font-size:11px;color:#8bdcff;margin-top:auto}
+    @media(max-width:390px){.stage-grid{gap:9px}.stage-card{min-height:150px;padding:13px}.stage-card strong{font-size:14px}}
+    @media(prefers-reduced-motion:reduce){.stage-card{transition:none}}
+
 </style>
 </head>
 <body>
@@ -121,7 +137,7 @@ function setCompact(on){document.body.classList.toggle('compact',!!on)}
 async function api(path,options={}){const headers={...(options.headers||{}),'Authorization':'tma '+initData};if(options.body&&!(options.body instanceof FormData))headers['Content-Type']='application/json';const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),25000);try{const res=await fetch(path,{...options,headers,signal:controller.signal});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.detail||'حدث خطأ في الاتصال');return data}catch(error){if(error.name==='AbortError')throw new Error('استغرق الاتصال وقتاً أطول من المعتاد. حاول مجدداً.');throw error}finally{clearTimeout(timeoutId)}}
 async function refreshItems(){const d=await api('/api/bootstrap');state.items=(d.items||[]).filter(x=>ALLOWED_CATEGORIES.includes(x.category));state.courses=d.courses||[];state.uiTexts=d.ui_texts||{};state.deletedCategories=d.deleted_categories||[];state.isAdmin=!!d.is_admin;state.user=d.user||state.user;applyStaticTexts()}
 async function boot(){if(bootStarted)return;bootStarted=true;if(!initData){goHome();toast('لم تصل بيانات جلسة تيليجرام. أعد فتح المنصة من زر البوت.');bootStarted=false;return}try{await refreshItems();if(state.isAdmin){document.getElementById('admin-nav').classList.remove('hidden')}goHome()}catch(e){console.error('UASE bootstrap failed:',e);goHome();toast('تعذر تحميل بيانات المنصة: '+e.message);bootStarted=false}}
-function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();mountStagePyramid();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
+function goHome(btn){state.adminMode=false;state.currentCategory=null;setCompact(false);document.getElementById('main').innerHTML=homeMarkup();document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));const active=btn||document.getElementById('home-nav');if(active)active.classList.add('active')}
 function stagePyramidMarkup(admin=false){
  return '<div class="stage-pyramid reference-pyramid analytics-pyramid real-3d-pyramid" data-stage-pyramid="'+(admin?'admin':'home')+'" aria-label="نموذج ثلاثي الأبعاد تفاعلي للمراحل الدراسية الأربع"><canvas class="pyramid-3d-canvas" role="img" aria-label="هرم ثلاثي الأبعاد. انقر على طبقة لاختيار المرحلة."></canvas><div class="pyramid-3d-loading" aria-live="polite">جارٍ تجهيز النموذج ثلاثي الأبعاد...</div><div class="pyramid-3d-fallback" hidden>تعذر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز.</div></div>';
 }
@@ -188,7 +204,14 @@ async function mountStagePyramid(){
   host._pyramidCleanup=()=>{active=false;cancelAnimationFrame(frame);cancelAnimationFrame(enterFrame);observer.disconnect();renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})};
  }catch(error){console.error("3D pyramid initialization failed:",error);loading.hidden=true;fallback.hidden=false}
 }
-function homeMarkup(){return `<div class="section-head"><h2>${T('home.heading','🎓 منصة نظم الطائرات بدون طيار · SELECT YOUR STAGE')}</h2><span>STUDY PATH</span></div><p class="hint" style="margin:0 2px 8px">${T('home.hint','اختر المرحلة الدراسية للدخول إلى المواد النظرية والمختبرات.')}</p>${stagePyramidMarkup(false)}<div class="footer">${T('home.footer','UASE · ENGINEERING EXCELLENCE IN AVIATION')}</div>`}
+function stageCardsMarkup(admin=false){
+ const cards=STAGES.map(n=>{
+  const count=state.courses.filter(c=>Number(c.stage)===n).length;
+  return '<button class="tile stage-card" type="button" onclick="selectStage('+n+','+(admin?'true':'false')+')"><span class="stage-card-top"><span class="stage-index">0'+n+'</span><span class="stage-arrow">←</span></span><strong>'+escapeHtml(stageName(n))+'</strong><small>STAGE 0'+n+'</small><span class="count">'+count+' كورسات</span></button>';
+ }).join('');
+ return '<div class="grid stage-grid">'+cards+'</div>';
+}
+function homeMarkup(){return '<div class="section-head"><div><h2>'+T('home.heading','🎓 منصة نظم الطائرات بدون طيار · SELECT YOUR STAGE')+'</h2><p class="hint" style="margin:7px 0 0">'+T('home.hint','اختر المرحلة الدراسية للدخول إلى المواد النظرية والمختبرات.')+'</p></div><span>STUDY PATH</span></div>'+stageCardsMarkup(false)+'<div class="footer">'+T('home.footer','UASE · ENGINEERING EXCELLENCE IN AVIATION')+'</div>'}
 function stageName(n){return T('stage.'+n,['🎓 المرحلة الأولى · STAGE 1','🎓 المرحلة الثانية · STAGE 2','🎓 المرحلة الثالثة · STAGE 3','🎓 المرحلة الرابعة · STAGE 4'][n-1]||'')}
 function stageItems(){return state.items.filter(x=>Number(x.stage||3)===state.stage&&x.course_id===state.currentCourseId)}
 function categoryItems(category){return stageItems().filter(x=>x.category===category).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.title_ar.localeCompare(b.title_ar,'ar'))}
@@ -235,8 +258,7 @@ function searchItems(q){const value=q.trim().toLowerCase();if(!value){goHome();r
 function renderAdminStages(){
  if(!state.isAdmin)return;
  state.adminMode=true;state.currentCourseId=null;setCompact(true);
- const cards=STAGES.map(n=>'<button class="admin-category" onclick="selectStage('+n+',true)"><span class="grow"><strong>'+escapeHtml(stageName(n))+'</strong><div class="hint">'+T('admin.stageLabel','⚙️ إدارة المرحلة · STAGE MANAGEMENT')+'</div></span><span>إدارة ←</span></button>').join('');
- document.getElementById('main').innerHTML='<div class="section-head"><div><button class="back" onclick="goHome()">← الرئيسية</button><h2>'+T('admin.heading','⚙ إدارة المنصة · ADMIN CONTROL')+'</h2></div><span>ADMIN</span></div><div class="panel">'+cards+'</div><button class="secondary" style="width:100%;margin-top:12px" onclick="showUiTextEditor()">تخصيص نصوص الواجهة</button>';
+ document.getElementById('main').innerHTML='<div class="section-head"><div><button class="back" onclick="goHome()">← الرئيسية</button><h2>'+T('admin.heading','⚙ إدارة المنصة · ADMIN CONTROL')+'</h2><p class="hint" style="margin:7px 0 0">اختر المرحلة لإدارة كورساتها وملفاتها.</p></div><span>ADMIN</span></div>'+stageCardsMarkup(true)+'<button class="secondary" style="width:100%;margin-top:12px" onclick="showUiTextEditor()">تخصيص نصوص الواجهة</button>';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
  const nav=document.getElementById('admin-nav');if(nav)nav.classList.add('active');
 }
