@@ -48,6 +48,13 @@ DB_PATH = Path(
 )
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+# Accept multiple Telegram bot tokens so the same UASE platform can be opened
+# safely from the production bot and a separate test bot.
+BOT_TOKENS = tuple(dict.fromkeys(
+    token.strip()
+    for token in [BOT_TOKEN, *os.getenv("BOT_TOKENS", "").split(",")]
+    if token.strip()
+))
 
 WEBAPP_URL = os.getenv(
     "WEBAPP_URL", ""
@@ -481,7 +488,7 @@ def set_menu_button():
 
 def validate_init_data(raw: str) -> dict:
 
-    if not BOT_TOKEN:
+    if not BOT_TOKENS:
         raise HTTPException(
             503,
             "Server is missing BOT_TOKEN configuration."
@@ -513,22 +520,25 @@ def validate_init_data(raw: str) -> dict:
             for key, value in sorted(pairs.items())
         )
 
-        secret_key = hmac.new(
-            b"WebAppData",
-            BOT_TOKEN.encode(),
-            hashlib.sha256
-        ).digest()
+        signature_valid = False
+        for bot_token in BOT_TOKENS:
+            secret_key = hmac.new(
+                b"WebAppData",
+                bot_token.encode(),
+                hashlib.sha256
+            ).digest()
 
-        calculated_hash = hmac.new(
-            secret_key,
-            data_check_string.encode(),
-            hashlib.sha256
-        ).hexdigest()
+            calculated_hash = hmac.new(
+                secret_key,
+                data_check_string.encode(),
+                hashlib.sha256
+            ).hexdigest()
 
-        if not hmac.compare_digest(
-            calculated_hash,
-            received_hash
-        ):
+            if hmac.compare_digest(calculated_hash, received_hash):
+                signature_valid = True
+                break
+
+        if not signature_valid:
             raise ValueError("Invalid signature")
 
         auth_date = int(
